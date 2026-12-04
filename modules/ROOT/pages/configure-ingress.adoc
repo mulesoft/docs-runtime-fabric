@@ -1,7 +1,12 @@
 = Configuring Ingress in Runtime Fabric
 
-To configure ingress in Runtime Fabric, review these topics:
+Ingress is the path for requests from outside the cluster to a Mule application that you deploy on Anypoint Runtime Fabric. Apply one template on the cluster. When you deploy the application, select the endpoint in Anypoint Runtime Manager.
 
-* xref:custom-ingress-configuration.adoc[Configuring Ingress Resource Template in Runtime Fabric]
-* xref:configure-ingress-http-resource.adoc[Configuring Ingress with HTTP Route Template Custom Resource In Runtime Fabric]
-* xref:configure-ingress-endpoints.adoc[Configuring Ingress Endpoints for Mule App Deployment]
+Apply one template.
+
+* Apply an xref:configure-ingress-http-resource.adoc[HTTP route template] to create a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
+* Apply an xref:custom-ingress-configuration.adoc[ingress resource template] to create a Kubernetes Ingress on Runtime Fabric 1.10 or later.
+
+After you apply the template, set the endpoint for the deployment.
+
+* In Runtime Manager, select the host, subdomain, and path from the template and deploy the application to Runtime Fabric. See xref:configure-ingress-endpoints.adoc[Ingress endpoints for a Mule application].
