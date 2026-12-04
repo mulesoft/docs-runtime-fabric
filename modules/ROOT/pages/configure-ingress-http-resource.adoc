@@ -1,59 +1,116 @@
 = Configuring Ingress with HTTP Route-Template Custom Resource in Runtime Fabric
 
-Configure ingress support for Mule apps on the Anypoint Runtime Fabric platform using the HTTP route-template custom resource.
+Ingress is the path for requests from outside the cluster to a Mule application deployed on Anypoint Runtime Fabric. An HTTP route template defines that path. Configure an HTTP route template to create a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
 
-== Benefits of Ingress Configuration with the HTTP Route-Template Custom Resource
+* <<before-you-begin,Prepare the cluster>> for a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
+* <<http-route-template-placeholders,Add placeholder properties>> in the template and in Anypoint Runtime Manager.
+* <<apply-the-http-route-template,Apply the HTTP route template>> on the cluster.
+* <<set-the-endpoint-in-runtime-manager,Set the endpoint in Runtime Manager>> and deploy the application to Runtime Fabric.
+* <<create-the-tls-secret,Create the TLS secret>> and <<grant-the-agent-access,grant the agent access to create routes>> when the template requires them.
+* <<change-a-template,Change a template>> that applications already use.
 
-Current ingress support for Mule apps on the Runtime Fabric platform is confined to https://kubernetes.io/docs/concepts/services-networking/ingress/[Kubernetes ingress] resources, which restricts usage to cloud vendor-native HTTP routing solutions, such as OpenShift Routes on OpenShift clusters, Istio, or Kubernetes Gateway API. To address this limitation, Runtime Fabric supports a custom resource `httproutetemplates.rtf.mulesoft.com` template.
+[[before-you-begin]]
+== Before You Begin
 
-Use the HTTP route-template custom resource in Runtime Fabric to define and implement custom routing configurations. With this approach, you can take advantage of compatibility with a range of ingress controllers and cloud-native routing mechanisms, including support for:
+On the cluster, install the routing implementation that matches the resource in the template:
 
-* Subdomain based routing
-* Path based routing
-* Header based routing
-* Rate limiting
+* For a Kubernetes Ingress, install an https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/[ingress controller].
+* For an OpenShift Route, use the OpenShift router.
+* For a Gateway API HTTPRoute, create the Gateway on the cluster and allow HTTPRoutes from the application namespace to attach to it.
 
-== HTTP Route-Template Custom-Resource Placeholders
+Apply the template before you deploy the applications that use it. Runtime Fabric uses the template for deployments you create after that apply. Deployments that already exist keep their current routing resources.
 
-Runtime Fabric provides placeholder properties for HTTP route templates. Placeholders use Handlebars-style syntax, such as `{{ .ApplicationName }}`. Cluster administrators use them in the HTTP route-template custom resource (`httproutetemplates.rtf.mulesoft.com`). Application developers can enter the same placeholders in the Anypoint Runtime Manager UI when configuring public endpoints for a Mule application deployment (for example in host or path fields).
+== How the HTTP Route Template Works
 
-Placeholder properties are replaced with deployment-specific values when the application deploys.
+Configure ingress with an HTTP route template in this order:
 
-The following property placeholders are available:
+. On the cluster, install the ingress controller, OpenShift router, or Gateway.
+. On the cluster, apply one `HTTPRouteTemplate` in the namespace where Runtime Fabric is installed.
+. Runtime Fabric publishes the `baseEndpoints` from that template to Runtime Manager.
+. In Runtime Manager, select one or more endpoints and set the path and subdomain when the template includes them.
+. Deploy the application. Runtime Fabric creates the Ingress, Route, or HTTPRoute in the application namespace.
+
+image::ingress-http-diagram.png[HTTP route-template diagram overview]
+
+The template has two fields:
+
+* `baseEndpoints` +
+Endpoints for the routing resources in the template. Runtime Fabric synchronizes these endpoints with the Anypoint control plane. During deployment, select one or more endpoints and, when the endpoint allows it, customize the path and subdomain.
+
+* `resources` +
+A list of strings. Each string declares one routing resource: a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute. Add subdomain, path, header, or rate-limiting rules in that resource. The ingress controller, OpenShift router, or Gateway enforces the rules.
+
+From a machine that can access the cluster, read the custom resource definition:
+
+[source,bash]
+----
+kubectl get crd httproutetemplates.rtf.mulesoft.com -o yaml
+----
+
+[[http-route-template-placeholders]]
+== Placeholder Properties
+
+Put placeholders in the `resources` list of the template file on the cluster. Type the same placeholders in the host and path of a public endpoint in Runtime Manager. Runtime Fabric replaces the placeholders when the application deploys.
+
+Placeholders use Handlebars syntax, such as `{{ .ApplicationName }}`.
 
 [%header%autowidth.spread]
 |===
 | Property| Description
-| `{{ .ResourceName }}`| Runtime Fabric generated unique routing resource name
-| `{{ .ApplicationName }}`| Application deployment name
-| `{{ .Namespace }}`| Namespace of the Mule app deployment
-| `{{ .Service.Name }}`| Backend service name of the application deployment
-| `{{ .Service.PortName }}`| Backend service port name of the application deployment
-| `{{ .Service.Port }}`| Backend service port number of the application deployment
-| `{{ .Host }}`| Host value from the public endpoint of application deployment
-| `{{ .Path }}`| Path value from the public endpoint of application deployment
-| `{{ .OrganizationID }}`| Organization ID of the application deployment
-| `{{ .EnvironmentID }}`| Environment ID of the application deployment
-| `{{ .UniqueID }}`| Unique ID placeholder to create a unique application URL
+
+| `{{ .ResourceName }}`
+| Unique routing resource name that Runtime Fabric generates
+
+| `{{ .ApplicationName }}`
+| Application deployment name
+
+| `{{ .Namespace }}`
+| Namespace of the Mule application deployment
+
+| `{{ .Service.Name }}`
+| Backend service name of the application deployment
+
+| `{{ .Service.PortName }}`
+| Backend service port name of the application deployment
+
+| `{{ .Service.Port }}`
+| Backend service port number of the application deployment
+
+| `{{ .Host }}`
+| Host from the public endpoint of the application deployment
+
+| `{{ .Path }}`
+| Path from the public endpoint of the application deployment
+
+| `{{ .OrganizationID }}`
+| Organization ID of the application deployment
+
+| `{{ .EnvironmentID }}`
+| Environment ID of the application deployment
+
+| `{{ .UniqueID }}`
+| Unique ID for the application URL
 |===
 
-Use the `{{ .ResourceName }}` placeholder to ensure the uniqueness of the name of the HTTP routing resource being created, especially if the deployment has multiple endpoints. It is recommended to use this placeholder; otherwise, you need to manually ensure the resource name uniqueness. Kubernetes enforces that the names of resources must be unique within a namespace, but not across namespaces. For more details, refer to https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#when-to-use-multiple-namespaces[Namespaces Kubernetes documentation].
+In the template file, set the routing resource name to `{{ .ResourceName }}` when a deployment has more than one endpoint. Kubernetes requires unique resource names in a namespace. If you omit this placeholder, set a unique name in the template. Names can repeat across namespaces. See https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#when-to-use-multiple-namespaces[Namespaces].
 
-For example:
+This fragment belongs inside `spec.resources` in the template file. It is not a complete file to apply.
+
+[source,yaml]
 ----
 resources:
     - |
       apiVersion: networking.k8s.io/v1
       kind: Ingress
       metadata:
-        name: {{ .ResourceName }} 
+        name: {{ .ResourceName }}
 ----
 
-The resulting HTTP routing (ingress in the previous example) resource name for the `myapp` deployment will be `myapp-2048497571`
+For an application deployment named `myapp`, Runtime Fabric names the Ingress resource `myapp-2048497571`.
 
-Use the `{{ .ApplicationName }}` placeholder to replace with the actual name of application deployment. 
+In the same `resources` list, use `{{ .ApplicationName }}` where the template needs the deployment name:
 
-For example:
+[source,yaml]
 ----
 resources:
     - |
@@ -64,61 +121,44 @@ resources:
           app-name: {{ .ApplicationName }}
 ----
 
-Use the `{{ .UniqueID }}` placeholder to create a unique application URL. This is useful if you want to deploy two applications with same name from different business groups. For example, if you use `/api/{{ .UniqueID }}.com` in the path section of the ingress template, the resulting endpoint will be similar to `/api/7jkbic.com`.
+Use `{{ .UniqueID }}` to build a unique URL when two business groups deploy applications that share a name. In the path of the template, `/api/{{ .UniqueID }}.com` produces a path such as `/api/7jkbic.com`.
 
 [NOTE]
-In the HTTP route-template custom resource, use placeholders in the `resources` section; Runtime Fabric substitutes values there when it generates Kubernetes routing resources (ingress, routes, gateway HTTPRoute, and similar).
+====
+Runtime Fabric replaces placeholders in the `resources` list when it generates the Ingress, Route, HTTPRoute, or similar resource.
+====
 
-The Anypoint Runtime Manager UI resolves the same supported placeholders when you configure public endpoints, so values you enter in the UI are consistent with the template at deployment time. Supported placeholders in the UI replace older, unofficial patterns. For example, to inject the application name dynamically, use `{{ .ApplicationName }}` instead of legacy ingress-style strings such as `app-name`.
+Runtime Manager resolves these same placeholders in the public endpoint fields. For an HTTP route template, type `{{ .ApplicationName }}` in the host or path. Runtime Manager leaves the older `app-name` string as literal text.
 
 [IMPORTANT]
-For HTTP route templates, the Runtime Manager UI no longer treats legacy strings like `app-name` as placeholders. If you redeploy an application that still uses the old syntax in a host or path, that string is left as literal text.
+====
+For an application named `test-app`, the public endpoint `https://test-app.testrtf.com/app-name` stays `https://test-app.testrtf.com/app-name`.
 
-For example, for an application named `test-app`, configuring:
+To put the application name in the URL, use `https://test-app.testrtf.com/{{ .ApplicationName }}`, or the segment your template expects.
+====
 
-`https://test-app.testrtf.com/app-name` 
- 
-Previously produced:
- 
-`https://test-app.testrtf.com/test-app`
- 
-With the current behavior, the same input produces:
- 
-`https://test-app.testrtf.com/app-name`
- 
-To get the application name in the URL, use `https://test-app.testrtf.com/{{ .ApplicationName }}` (or the appropriate segment for your template).
+[[apply-the-http-route-template]]
+== Apply the HTTP Route Template
 
-== How the HTTP Route-Template Custom Resource Works in Runtime Fabric
+On the cluster, apply one template in the namespace where Runtime Fabric is installed. The examples set `metadata.namespace` to `rtf`. Replace `rtf` with your Runtime Fabric namespace.
 
-This diagram provides an overview of how to configure ingress using an HTTP route-template custom resource in Runtime Fabric:
+Choose the example that matches the routing resource you installed in <<before-you-begin,Before You Begin>>.
 
-image::ingress-http-diagram.png[HTTP route-template diagram overview]
-
-The `httproutetemplates` resource applies only to new Mule app deployments created after the template resource is set up. Existing deployments are unaffected. After applying an httproutetemplate, it is applied for all subsequent application deployments.
-
-The `httproutetemplates` resource enables you to configure routes like these:
-
-* `baseEndpoints` 
+. Copy one example into a YAML file and set the namespace, endpoints, and routing fields for your cluster.
+. Apply the file from a machine that can access the cluster.
 +
-Endpoints associated with the routing resources defined in the template. These endpoints are synchronized by Runtime Fabric with the Anypoint control plane. Application developers select one or more endpoints during deployment and optionally customize the path and subdomain when applicable.
-
-* `resources` +
-A list of strings, each declaring a Kubernetes routing resource.
-
-To get the CRD of key elements available to configure for the template, retrieve the Kubernetes specification by running this command:
-
+[source,bash]
 ----
-kubectl get crd httproutetemplates.rtf.mulesoft.com -o yaml
+kubectl apply -f <template-file.yaml>
 ----
-
-== HTTP Route-Template Examples
-
-Review these HTTP route-templates examples for Kubernetes ingress, OpenShift routes, and Kubernetes Gateway API (HTTPRoute).
-
++
+If the template is invalid, the Kubernetes API server returns an error and the command fails.
 
 === Example for Kubernetes Ingress
-This example shows an HTTP route-template resource for Kubernetes ingress:
 
+Apply this file on the cluster to create an Ingress for each endpoint.
+
+[source,yaml]
 ----
 apiVersion: rtf.mulesoft.com/v1
 kind: HTTPRouteTemplate
@@ -157,24 +197,23 @@ spec:
                     name: {{ .Service.PortName }}
 ----
 
-
-
-. Hosts or domains used for mapping the public endpoints configured on the Mule app deployment.
-. One or more Kubernetes routing resources, such as an Ingress resource.
-. Host or domain from the Mule app's public URL.
-. Path from the Mule app's public URL. 
+. Hosts or domains for the public endpoints on the Mule application deployment.
+. One or more Kubernetes routing resources, such as an Ingress.
+. Host or domain from the public URL of the Mule application.
+. Path from the public URL of the Mule application.
 
 [NOTE]
-For Runtime fabric software entire `resources` is a list of strings and gets consumed as is. So you dont have to configure any special prefix like `rtf-` for IngressClassName
+====
+Runtime Fabric reads each entry in `resources` as a string. Set `ingressClassName` to the class name your controller uses. The name doesn't need an `rtf-` prefix.
+====
 
-On the Anypoint Runtime Manager UI page, application developers see the following Base Endpoints to configure their app deployment.
+The Ingress in this example refers to a TLS secret named `testsecret-tls`. Create that secret in <<create-the-tls-secret,Create the TLS Secret>>.
 
-image::rtf-ingress-rtm.png[Ingress configuration window in Runtime Manager UI]
+After you deploy the application, Runtime Fabric creates one Ingress in the application namespace for each endpoint. The samples below show that result for a deployment named `myapp`. Read them to recognize the resources in the cluster. Apply the template file above, not these generated Ingress objects.
 
-Finally, when this application is deployed to the Runtime Fabric target, each endpoint will result in the creation of an ingress resource. 
+Runtime Fabric creates this Ingress for the host `myapp.example.com`:
 
-In this example, the ingress resource generated corresponds to the `myapp.example.com` host endpoint:
-
+[source,yaml]
 ----
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -209,8 +248,9 @@ spec:
     secretName: testsecret-tls
 ----
 
-In this example, the ingress resource generated corresponds to the `example.com` host endpoint:
+Runtime Fabric creates this Ingress for the host `example.com`:
 
+[source,yaml]
 ----
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -243,12 +283,15 @@ spec:
   - hosts:
     - example.com
     secretName: testsecret-tls
-
 ----
 
 === Example for OpenShift Routes
-This example shows an HTTP route-template resource for OpenShift routes:
 
+Apply this file on the cluster when the template creates an OpenShift Route. This example stores the TLS key and certificate in the Route inside the template file. The Ingress example instead names a TLS secret. Create that secret only when your routing resource sets `secretName`.
+
+Before you deploy, grant the Runtime Fabric agent access to create Routes. See <<grant-the-agent-access,Grant the Agent Access to Create Routes>>.
+
+[source,yaml]
 ----
 apiVersion: rtf.mulesoft.com/v1
 kind: HTTPRouteTemplate
@@ -289,50 +332,58 @@ spec:
 
 === Example for Kubernetes Gateway API
 
-This example shows an HTTP route-template resource for Kubernetes Gateway API (HTTPRoute):
+Apply this file on the cluster when the template creates a Gateway API HTTPRoute. On the cluster, create the Gateway named in `parentRefs` and allow HTTPRoutes from the application namespace to attach to it. This example uses a Gateway named `cluster-gateway`.
 
+[source,yaml]
 ----
-apiVersion: rtf.mulesoft.com/v1  
-kind: HTTPRouteTemplate  
-metadata:  
-  name: example-template-gateway  
-  namespace: rtf  
-spec:  
-  baseEndpoints:  
-    - https://example.com  
-  resources:  
-    - |  
-      apiVersion: gateway.networking.k8s.io/v1  
-      kind: HTTPRoute  
-      metadata:  
-        name: {{ .ResourceName }}  
-        namespace: {{ .Namespace }}  
-      spec:  
-        parentRefs:  
-          - kind: Gateway  
-            name: cluster-gateway  
-        hostnames:  
-          - {{ .Host }}  
-        rules:  
-          - matches:  
-              - path:  
-                  type: PathPrefix  
-                  value: {{ .Path }}  
-            backendRefs:  
-              - name: {{ .Service.Name }}  
-                port: {{ .Service.Port }}  
+apiVersion: rtf.mulesoft.com/v1
+kind: HTTPRouteTemplate
+metadata:
+  name: example-template-gateway
+  namespace: rtf
+spec:
+  baseEndpoints:
+    - https://example.com
+  resources:
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: {{ .ResourceName }}
+        namespace: {{ .Namespace }}
+      spec:
+        parentRefs:
+          - kind: Gateway
+            name: cluster-gateway
+        hostnames:
+          - {{ .Host }}
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: {{ .Path }}
+            backendRefs:
+              - name: {{ .Service.Name }}
+                port: {{ .Service.Port }}
 ----
 
-[NOTE]
-You are responsible for the configuration of the Kubernetes Gateway resources and allowing HTTPRoutes from the route's namespace to be attached.
+[[set-the-endpoint-in-runtime-manager]]
+== Set the Endpoint in Runtime Manager
 
+After you apply the template, Runtime Manager lists its base endpoints. When you deploy the Mule application, select one or more endpoints. Set the path and subdomain when the template includes them. Type a placeholder from <<http-route-template-placeholders,Placeholder Properties>> in the host or path when the endpoint needs a deployment-specific value.
 
-== Use TLS in the HTTP Route-Template Custom Resource
+image::rtf-ingress-rtm.png[Base endpoints for an HTTP route template in Runtime Manager]
 
-To use TLS in the routing resources in an HTTP route template, you may need to create a TLS secret in the Runtime Fabric namespace. For details, refer to the https://kubernetes.io/docs/concepts/services-networking/ingress/#tls[Kubernetes TLS] documentation.
+Runtime Manager uses the same endpoint fields for a Mule application deployment. See xref:configure-ingress-endpoints.adoc#configure-ingress-for-a-mule-app[Configure Ingress for a Mule App]. Apply the HTTP route template from this page on the cluster before those steps.
 
-To configure the Runtime Fabric to manage the secrets lifecycle (create, update, and delete) across all application namespace, use the `rtf.mulesoft.com/synchronized: "true"` label on the TLS secret. For example:
+[[create-the-tls-secret]]
+== Create the TLS Secret
 
+On the cluster, create a TLS secret in the namespace where Runtime Fabric is installed when a routing resource in the template sets `secretName`. The Ingress example uses `testsecret-tls`. See https://kubernetes.io/docs/concepts/services-networking/ingress/#tls[Kubernetes TLS].
+
+Apply this Secret in that namespace. The `rtf.mulesoft.com/synchronized: "true"` label makes Runtime Fabric create, update, and delete the secret in each application namespace.
+
+[source,yaml]
 ----
 apiVersion: v1
 kind: Secret
@@ -347,21 +398,35 @@ data:
 type: kubernetes.io/tls
 ----
 
-Using this label is highly recommended for secrets management. If you don’t add this label, you must manually update the secret in each namespace.
+. Save the Secret as a YAML file. Set `metadata.namespace` to the Runtime Fabric namespace.
+. Apply the file on the cluster.
++
+[source,bash]
+----
+kubectl apply -f testsecret-tls.yaml
+----
 
-== Modify an Existing HTTP Route-Template CRD
+If the secret omits the label, update the secret in each application namespace yourself.
 
-You can modify existing `httproutetemplates` templates at any time. Note that previously created HTTP routing resources based on this template aren’t updated automatically.
+[[grant-the-agent-access]]
+== Grant the Agent Access to Create Routes
 
-To update existing HTTP routing resources after changing the template, perform a redeployment of the Mule app from the Anypoint control plane. For example, if you update the base domain, which requires changing the endpoint for the ingress template, remove the old endpoint and add the new one as part of the application redeployment.
+On the cluster, before you deploy, grant the `rtf-agent` service account permission to create the OpenShift Route, Gateway API HTTPRoute, or similar routing resource that the template declares. Apply a Role and RoleBinding in each application namespace, or apply a ClusterRole and ClusterRoleBinding.
 
-== Create Role and RoleBindings
+In the example, `<app-ns>` is the namespace of the Mule application. `<rtf-agent-ns>` is the namespace of the `rtf-agent` service account. Adjust the `apiGroups` and `resources` for the routing resource you create.
 
-If the ingress resource is not the standard ingress type, create a Role or RoleBinding to give the Runtime Fabric agent service account the necessary privileges to create an ingress resource.
+. Save the Role and RoleBinding as YAML files.
+. Apply both files on the cluster.
++
+[source,bash]
+----
+kubectl apply -f rtf-manage-routes-role.yaml
+kubectl apply -f rtf-manage-routes-binding.yaml
+----
 
-This example shows the creation of Role and RoleBinding. For OpenShift routes and other similar configurations, create Roles and RoleBindings that are tailored to your specific needs. You can either create these in all application namespaces or use ClusterRole and ClusterRoleBindings, depending on your preferences and any restrictions you have in place.
+Role:
 
-Role example:
+[source,yaml]
 ----
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -378,8 +443,9 @@ rules:
   - '*'
 ----
 
-RoleBinding example:
+RoleBinding:
 
+[source,yaml]
 ----
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -396,22 +462,31 @@ subjects:
   namespace: <rtf-agent-ns>
 ----
 
+[[change-a-template]]
+== Change a Template That Applications Already Use
+
+On the cluster, edit the `HTTPRouteTemplate` and apply the file again. Runtime Fabric doesn't update routing resources it already created.
+
+To pick up the template change, redeploy the Mule application from Runtime Manager. If you change a base endpoint, remove the previous endpoint and add the new endpoint during that redeploy.
+
 == Frequently Asked Questions
 
 *Does Runtime Fabric support the existing ingress templates?*
 
-Yes, Runtime Fabric supports both old and new templates. However, it is recommended to use the new HTTP Route templates to configure the ingress for your Mule application deployments.
+Yes. Runtime Fabric supports the ingress resource template and the HTTP route template. Use the HTTP route template to configure ingress for Mule application deployments. See xref:custom-ingress-configuration.adoc[Configuring Ingress Resource Template in Runtime Fabric].
 
-*What happens if there is a BaseEndpoint or URL collision between two HTTP Route CRs?*
+*What happens if a base endpoint or URL collides between two templates?*
 
-If there are ingress templates and HTTPRoute templates with the same baseEndpoints, the new HttpRoute CR always takes precedence, and the old ingress serves as a fallback.
+If an ingress template and an HTTP route template use the same `baseEndpoints`, the HTTP route template takes precedence. The ingress template is the fallback.
 
-*What are some placeholder usage guidelines?*
+*Are placeholders required?*
 
-Placeholders are not mandatory, but use them to make the HTTP Route template more generic.
+Placeholders are optional. Use them when the template and the Runtime Manager endpoint need a deployment-specific value.
 
-Ingress templates and HTTP route templates use different placeholder conventions. For example, the legacy ingress-style string `app-name` is still replaced by the application name in ingress templates. For HTTP route templates, use Handlebars-style placeholders such as `{{ .ApplicationName }}` in the custom resource and in Runtime Manager; the UI does not replace bare `app-name` strings for HTTP route templates.
+Ingress templates and HTTP route templates use different placeholder conventions. An ingress template still replaces the string `app-name` with the application name. For an HTTP route template, use a Handlebars placeholder such as `{{ .ApplicationName }}` in the custom resource and in Runtime Manager. Runtime Manager leaves a bare `app-name` string as literal text.
 
 == See Also
 
-* xref:configure-ingress.adoc[]
+* xref:configure-ingress.adoc[Configuring Ingress in Runtime Fabric]
+* xref:configure-ingress-endpoints.adoc[Configuring Ingress Endpoints for Mule App Deployment]
+* xref:custom-ingress-configuration.adoc[Configuring Ingress Resource Template in Runtime Fabric]
