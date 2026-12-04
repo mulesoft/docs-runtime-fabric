@@ -1,6 +1,6 @@
 = Configuring Ingress with HTTP Route-Template Custom Resource in Runtime Fabric
 
-Ingress is the path for requests from outside the cluster to a Mule application deployed on Anypoint Runtime Fabric. An HTTP route template defines that path. Configure an HTTP route template to create a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
+Ingress is the path for requests from outside the cluster to a Mule application that you deploy on Anypoint Runtime Fabric. An HTTP route template defines that path. Configure an HTTP route template to create a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
 
 * <<before-you-begin,Prepare the cluster>> for a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
 * <<http-route-template-placeholders,Add placeholder properties>> in the template and in Anypoint Runtime Manager.
@@ -16,13 +16,13 @@ On the cluster, install the routing implementation that matches the resource in 
 
 * For a Kubernetes Ingress, install an https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/[ingress controller].
 * For an OpenShift Route, use the OpenShift router.
-* For a Gateway API HTTPRoute, create the Gateway on the cluster and allow HTTPRoutes from the application namespace to attach to it.
+* For a Gateway API HTTPRoute, create the Gateway on the cluster and configure it to accept HTTPRoutes from the application namespace.
 
 Apply the template before you deploy the applications that use it. Runtime Fabric uses the template for deployments you create after that apply. Deployments that already exist keep their current routing resources.
 
 == How the HTTP Route Template Works
 
-Configure ingress with an HTTP route template in this order:
+Use an HTTP route template in this order.
 
 . On the cluster, install the ingress controller, OpenShift router, or Gateway.
 . On the cluster, apply one `HTTPRouteTemplate` in the namespace where Runtime Fabric is installed.
@@ -32,10 +32,10 @@ Configure ingress with an HTTP route template in this order:
 
 image::ingress-http-diagram.png[HTTP route-template diagram overview]
 
-The template has two fields:
+The template includes two fields.
 
 * `baseEndpoints` +
-Endpoints for the routing resources in the template. Runtime Fabric synchronizes these endpoints with the Anypoint control plane. During deployment, select one or more endpoints and, when the endpoint allows it, customize the path and subdomain.
+Endpoints for the routing resources in the template. Runtime Fabric synchronizes these endpoints with the Anypoint control plane. When you deploy the application, select one or more endpoints. Set the path and subdomain when the template includes them.
 
 * `resources` +
 A list of strings. Each string declares one routing resource: a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute. Add subdomain, path, header, or rate-limiting rules in that resource. The ingress controller, OpenShift router, or Gateway enforces the rules.
@@ -94,7 +94,7 @@ Placeholders use Handlebars syntax, such as `{{ .ApplicationName }}`.
 
 In the template file, set the routing resource name to `{{ .ResourceName }}` when a deployment has more than one endpoint. Kubernetes requires unique resource names in a namespace. If you omit this placeholder, set a unique name in the template. Names can repeat across namespaces. See https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/#when-to-use-multiple-namespaces[Namespaces].
 
-This fragment belongs inside `spec.resources` in the template file. It is not a complete file to apply.
+Include this fragment in `spec.resources` in the template file. Apply the complete template in <<apply-the-http-route-template,Apply the HTTP Route Template>>.
 
 [source,yaml]
 ----
@@ -128,11 +128,11 @@ Use `{{ .UniqueID }}` to build a unique URL when two business groups deploy appl
 Runtime Fabric replaces placeholders in the `resources` list when it generates the Ingress, Route, HTTPRoute, or similar resource.
 ====
 
-Runtime Manager resolves these same placeholders in the public endpoint fields. For an HTTP route template, type `{{ .ApplicationName }}` in the host or path. Runtime Manager leaves the older `app-name` string as literal text.
+Runtime Manager replaces these placeholders in the public endpoint fields. For an HTTP route template, type `{{ .ApplicationName }}` in the host or path. Runtime Manager keeps an older `app-name` string as literal text.
 
 [IMPORTANT]
 ====
-For an application named `test-app`, the public endpoint `https://test-app.testrtf.com/app-name` stays `https://test-app.testrtf.com/app-name`.
+For an application named `test-app`, Runtime Manager keeps the public endpoint `https://test-app.testrtf.com/app-name`.
 
 To put the application name in the URL, use `https://test-app.testrtf.com/{{ .ApplicationName }}`, or the segment your template expects.
 ====
@@ -197,19 +197,19 @@ spec:
                     name: {{ .Service.PortName }}
 ----
 
-. Hosts or domains for the public endpoints on the Mule application deployment.
-. One or more Kubernetes routing resources, such as an Ingress.
-. Host or domain from the public URL of the Mule application.
-. Path from the public URL of the Mule application.
+. Hosts or domains for the public endpoints on the Mule application deployment
+. One or more Kubernetes routing resources, such as an Ingress
+. Host or domain from the public URL of the Mule application
+. Path from the public URL of the Mule application
 
 [NOTE]
 ====
-Runtime Fabric reads each entry in `resources` as a string. Set `ingressClassName` to the class name your controller uses. The name doesn't need an `rtf-` prefix.
+Runtime Fabric reads each entry in `resources` as a string. Set `ingressClassName` to the class name your controller uses. Omit an `rtf-` prefix from that name.
 ====
 
 The Ingress in this example refers to a TLS secret named `testsecret-tls`. Create that secret in <<create-the-tls-secret,Create the TLS Secret>>.
 
-After you deploy the application, Runtime Fabric creates one Ingress in the application namespace for each endpoint. The samples below show that result for a deployment named `myapp`. Read them to recognize the resources in the cluster. Apply the template file above, not these generated Ingress objects.
+After you deploy the application, Runtime Fabric creates one Ingress in the application namespace for each endpoint. These samples show that result for a deployment named `myapp`. Apply the `HTTPRouteTemplate` in this section. The Ingress samples show the objects Runtime Fabric creates.
 
 Runtime Fabric creates this Ingress for the host `myapp.example.com`:
 
@@ -287,7 +287,7 @@ spec:
 
 === Example for OpenShift Routes
 
-Apply this file on the cluster when the template creates an OpenShift Route. This example stores the TLS key and certificate in the Route inside the template file. The Ingress example instead names a TLS secret. Create that secret only when your routing resource sets `secretName`.
+Apply this file on the cluster when the template creates an OpenShift Route. This example stores the TLS key and certificate in the Route inside the template file. The Kubernetes Ingress example names a TLS secret. Create that secret when the routing resource sets `secretName`.
 
 Before you deploy, grant the Runtime Fabric agent access to create Routes. See <<grant-the-agent-access,Grant the Agent Access to Create Routes>>.
 
@@ -332,7 +332,7 @@ spec:
 
 === Example for Kubernetes Gateway API
 
-Apply this file on the cluster when the template creates a Gateway API HTTPRoute. On the cluster, create the Gateway named in `parentRefs` and allow HTTPRoutes from the application namespace to attach to it. This example uses a Gateway named `cluster-gateway`.
+Apply this file on the cluster when the template creates a Gateway API HTTPRoute. On the cluster, create the Gateway named in `parentRefs` and configure it to accept HTTPRoutes from the application namespace. This example uses a Gateway named `cluster-gateway`.
 
 [source,yaml]
 ----
@@ -411,7 +411,7 @@ If the secret omits the label, update the secret in each application namespace y
 [[grant-the-agent-access]]
 == Grant the Agent Access to Create Routes
 
-On the cluster, before you deploy, grant the `rtf-agent` service account permission to create the OpenShift Route, Gateway API HTTPRoute, or similar routing resource that the template declares. Apply a Role and RoleBinding in each application namespace, or apply a ClusterRole and ClusterRoleBinding.
+On the cluster, before you deploy, authorize the `rtf-agent` service account to create the OpenShift Route, Gateway API HTTPRoute, or other routing resource that the template declares. Apply a Role and RoleBinding in each application namespace, or apply a ClusterRole and ClusterRoleBinding.
 
 In the example, `<app-ns>` is the namespace of the Mule application. `<rtf-agent-ns>` is the namespace of the `rtf-agent` service account. Adjust the `apiGroups` and `resources` for the routing resource you create.
 
@@ -467,7 +467,7 @@ subjects:
 
 On the cluster, edit the `HTTPRouteTemplate` and apply the file again. Runtime Fabric doesn't update routing resources it already created.
 
-To pick up the template change, redeploy the Mule application from Runtime Manager. If you change a base endpoint, remove the previous endpoint and add the new endpoint during that redeploy.
+Redeploy the Mule application from Runtime Manager to apply the template change. If you change a base endpoint, remove the previous endpoint and add the new endpoint during that redeploy.
 
 == Frequently Asked Questions
 
@@ -477,7 +477,7 @@ Yes. Runtime Fabric supports the ingress resource template and the HTTP route te
 
 *What happens if a base endpoint or URL collides between two templates?*
 
-If an ingress template and an HTTP route template use the same `baseEndpoints`, the HTTP route template takes precedence. The ingress template is the fallback.
+If an ingress template and an HTTP route template use the same `baseEndpoints`, the HTTP route template takes precedence. The ingress template remains the fallback.
 
 *Are placeholders required?*
 
