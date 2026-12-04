@@ -243,7 +243,7 @@ spec:
   resources:
     - |
       apiVersion: route.openshift.io/v1
-      kind: Routes
+      kind: Route
       metadata:
         name: {{ .ResourceName }}
         namespace: {{ .Namespace }}
