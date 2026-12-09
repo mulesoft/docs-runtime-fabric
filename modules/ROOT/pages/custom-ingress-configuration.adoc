@@ -2,345 +2,314 @@
 ifndef::env-site,env-github[]
 include::_attributes.adoc[]
 endif::[]
+:keywords: ingress resource template, Kubernetes Ingress, Anypoint Runtime Fabric, ingressClassName, TLS
 :page-aliases: enable-inbound-traffic-self.adoc
 
+Ingress routes an HTTP or HTTPS request from a client to a Mule application deployed on Anypoint Runtime Fabric. The client is a person or a system that calls the application's URL. The client is not a pod in the Kubernetes cluster. The request reaches the cluster at the host name in that URL. The ingress controller, OpenShift router, or Gateway API Gateway accepts the request and forwards it to the application service inside the cluster.
+
+An ingress resource template creates a Kubernetes Ingress for that request on Runtime Fabric 1.10 and later, including the current 2.x and 3.x lines. Use this page when the cluster already uses an ingress resource template. For a new configuration, use an HTTP route template to create a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
+
+On the cluster, complete these tasks in order:
+
+* <<before-you-begin,Prepare the cluster>> for a Kubernetes Ingress.
+* <<template-placeholders,Add placeholder properties>> in the template and in Anypoint Runtime Manager.
+* <<apply-the-ingress-resource-template,Apply the ingress resource template>> on the cluster.
+* <<create-the-tls-secret,Create the TLS secret>> when the template sets `secretName`.
+* <<set-the-endpoint-in-runtime-manager,Set the endpoint in Runtime Manager>> and deploy the application to Runtime Fabric.
+* <<change-a-template,Change a template>> that applications already use.
+* <<troubleshoot-ingress-resources,Troubleshoot the ingress resource>> when the endpoint does not respond.
+
+[[before-you-begin]]
+== Before You Begin
+
+On the cluster where Anypoint Runtime Fabric runs, install the routing implementation that matches the resource in the template:
+
+* For a Kubernetes Ingress, install an https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/[ingress controller].
+
+This template creates a Kubernetes Ingress only.
+
+Apply the template before you deploy the applications that use it. Runtime Fabric uses the template for deployments you create after that apply. Deployments that already exist keep their current routing resources.
+
 [IMPORTANT]
 ====
-This content refers to configuring ingress on Runtime Fabric for versions 1.10 and later. Refer to the documentation for versions 1.8 or 1.9 for previous ingress configuration instructions.
-==== 
+The ingress controller included with Google Kubernetes Engine (GKE) provisions a separate HTTP load balancer for each application by default.
 
-Anypoint Runtime Fabric enables you to specify custom Ingress configurations using an ingress resource template. In a template, similar to a https://kubernetes.io/docs/concepts/services-networking/ingress/[Kubernetes ingress spec^], you can specify annotations, ingress class name, and HTTP and HTTPS rules. 
-
-If you do not apply an ingress resource template for an application, you can’t add ingress endpoints when you deploy it.  
-
-[IMPORTANT]
-====
-The ingress controller included with Google Kubernetes Engine (GKE) provisions a separate HTTP load balancer per application by default.
-
-AWS Application Load Balancers have similar behavior unless you use the `group.name` annotation. Refer to https://docs.aws.amazon.com/eks/latest/userguide/alb-ingress.html[Application load balancing on Amazon EKS^] for details. 
+An AWS Application Load Balancer does the same unless the template sets the `group.name` annotation. See https://docs.aws.amazon.com/eks/latest/userguide/alb-ingress.html[Application load balancing on Amazon EKS].
 ====
 
-== Benefits of Custom Ingress Resource Templates
+[[how-ingress-resources-templates-work-in-runtime-fabric]]
+== How the Ingress Resource Template Works
 
-Using custom ingress resource templates in Runtime Fabric enables you to take advantage of native Kubernetes ingress configuration functionality, including support for: 
+Use an ingress resource template on Anypoint Runtime Fabric in this order.
 
-* Multiple ingress configurations per application
-* Multiple ingress controllers within the same Runtime Fabric instance
-* TLS and HTTPS configuration
-* Custom URL naming
-* URL parameter placeholders
+. On the cluster, complete the installation in <<before-you-begin,Before You Begin>>.
+. On the cluster, apply one ingress resource template in the namespace where Runtime Fabric is installed.
+. Runtime Fabric publishes the endpoints from that template to Anypoint Runtime Manager.
+. In Anypoint Runtime Manager, select one or more endpoints and set the path and subdomain when the template includes them.
+. Deploy the application. Runtime Fabric creates the Ingress in the application namespace.
 
-== How Ingress Resources Templates Work in Runtime Fabric
+image::ingress-diagram.png[An administrator applies an ingress resource template, Runtime Manager shows the host and path, and Runtime Fabric creates an Ingress at deploy time]
 
-The following diagram provides an overview of how to use ingress resource templates in Runtime Fabric:
+More than one ingress resource template can exist in the Runtime Fabric namespace. Each template can name a different ingress controller. A template can include TLS, a custom host, and placeholder values.
 
-image::ingress-diagram.png[Diagram shows the ingress template workflow in Runtime Fabric,80%]
-
-. An IT admin configures an ingress controller. 
-. An IT admin creates or modifies an ingress resource template using the necessary parameters. Various ingress controllers operate differently. Review your ingress controller documentation and adjust your annotations accordingly. 
-. An IT admin applies the template using `kubectl apply` commands.
-. From the applied template, Runtime Fabric creates placeholder URI domains and propagates the ingress configuration in Anypoint Runtime Manager as a template for all application deployments.
-. A Mule application developer uses Runtime Manager to configure an application for deployment by selecting an available host, an optional subdomain, and a path combination, as specified in the ingress template. 
-. Runtime Fabric receives the application deployment request and uses the ingress configurations from the template to create a corresponding ingress object in the cluster.
-
-
-[[kubernetes-ingress]]
-== Example Ingress Resource Templates
-
-The following examples illustrate how to modify a Kubernetes ingress spec to create a Runtime Fabric ingress-resource template. 
-
-
-=== networking.k8s.io/v1
+The template is a Kubernetes Ingress. Runtime Fabric treats that Ingress as a template when `spec.ingressClassName` starts with `rtf-`, for example `rtf-nginx`. The ingress controller ignores a class name with that prefix. The controller discovers an Ingress whose class name is the vendor name, such as `nginx` or `haproxy`.
 
 [NOTE]
 ====
-This template is a simplified version of the configuration. The final configuration of the template can vary depending on the controller and ingress routing rules you use. Review the documentation for your ingress controller carefully.
+The `kubernetes.io/ingress.class` annotation is deprecated in Kubernetes 1.18 and later. Use `spec.ingressClassName`. See https://kubernetes.io/blog/2020/04/02/improvements-to-the-ingress-api-in-kubernetes-1.18/#deprecating-the-ingress-class-annotation[Improvements to the Ingress API in Kubernetes 1.18].
 ====
 
+A template can include more than one path for a host. Runtime Manager shows the first path rule for that host.
+
+[[template-placeholders]]
+== Placeholder Properties
+
+Put placeholders in the template file on the cluster. Runtime Fabric replaces the placeholders when the application deploys. An ingress resource template uses literal strings, and the strings are lowercase. An HTTP route template uses Handlebars placeholders such as `{{ .ApplicationName }}`. See xref:configure-ingress-http-resource.adoc#http-route-template-placeholders[Placeholder Properties for an HTTP route template].
+
+Placeholders are optional. Use a placeholder when the template and the Runtime Manager endpoint use a value that changes with each deployment.
+
+Runtime Fabric replaces `app-name` in the host with the application name. The replacement keeps each endpoint name unique when the subdomain is not a wildcard.
+
+The table lists the other placeholders. Use a placeholder in a path, host, annotation, or label.
+
+[%header%autowidth.spread]
+|===
+| Placeholder | Where to Use It | Example
+
+| `business-group-id`
+| Path, host, annotation, or label
+| `business: business-group-id` on a label
+
+| `environment-id`
+| Path, host, annotation, or label
+| `environment: environment-id` on a label
+
+| `unique-id`
+| Path, annotation, or label
+| `path: /app-name-unique-id.com`
+|===
+
+Use `unique-id` when two business groups deploy applications that share a name. In the path, `app-name-unique-id.com` produces an endpoint such as `app-name-7jkbic.com`. The `unique-id` placeholder is available in Runtime Fabric 1.12.28 and later.
+
+[[apply-the-ingress-resource-template]]
+== Apply the Ingress Resource Template
+
+On the cluster, apply one ingress resource template in the namespace where Anypoint Runtime Fabric is installed. The example sets `metadata.namespace` to `rtf`. Replace `rtf` with the Runtime Fabric namespace.
+
+. Copy the example into a YAML file and set the namespace, endpoints, and routing fields for the cluster.
+. Apply the file from a machine that can access the cluster.
++
+[source,bash]
+----
+kubectl apply -f <template-file.yaml>
+----
++
+If the template is invalid, the Kubernetes API server returns an error and the command fails.
+
+After you apply the template, read it from the cluster:
+
+[source,bash]
+----
+kubectl describe ingress <ingress-name> -n rtf
+----
+
+[[example-ingress-resource-templates]]
+[[kubernetes-ingress]]
+=== Example for networking.k8s.io/v1
+
+Apply this file on the cluster to create an Ingress for each endpoint. The final template varies with the controller and the routing rules. Review the documentation for the ingress controller.
+
 [source,yaml]
---
+----
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: example-rtf-ingress
-  namespace: rtf #<1>                           
+  namespace: rtf #(1)
   labels:
 spec:
-  ingressClassName: rtf-nginx #<2> 
-  tls: #<3>
+  ingressClassName: rtf-nginx #(2)
+  tls: #(3)
   - hosts:
-      - app-name.example.com
+    - app-name.example.com
     secretName: example-tls
   rules:
-  - host: app-name.example.com #<4>
+  - host: app-name.example.com #(4)
     http:
-      paths: #<5>
+      paths: #(5)
       - pathType: Prefix
-        path: / #<6>
-        backend: #<7>
+        path: / #(6)
+        backend: #(7)
           service:
             name: service-name
             port:
               name: service-port
---
+----
 
-Note the following about this example:
-  
-<1> The template must be placed in the `rtf` namespace.
+. Place the template in the `rtf` namespace. Replace `rtf` with the Runtime Fabric namespace.
+. Set `ingressClassName` to a name that starts with `rtf-`, for example `rtf-nginx`. Runtime Fabric uses the prefix to recognize the object as a template. The agent consumes the template. The ingress controller ignores the prefixed class name.
+. TLS is optional. When the TLS section sets `secretName`, create that TLS secret in the Runtime Fabric namespace. See <<create-the-tls-secret,Create the TLS Secret>>.
+. Runtime Fabric replaces `app-name` with the application name at deploy time.
+. A template can include multiple paths for a host. Runtime Manager shows the first path rule for the host.
+. Runtime Fabric replaces `path` with the value in the Path field when you xref:configure-ingress-endpoints.adoc#configure-ingress-for-a-mule-app[configure the endpoint for a Mule application]. The string `path` is not a placeholder.
+. The service name satisfies Kubernetes validation. Set the backend port to a port name. If the template sets a port number other than 8081, set the port to 8081 or use a port name.
 
-<2> ingressClassName must be prefixed with `rtf-`, for example, `rtf-nginx`.
-+
-Runtime Fabric uses the `rtf-` prefix to recognize the object as a template.
-Templates with `rtf-` prefix in the `spec.ingressClassName` field are consumed by the Runtime Fabric agent only and not by the actual ingress controller.
-Ingress controllers discover only those resources with a `spec.ingressClassName` value that use the vendor-specific name, for example, `nginx` or `haproxy`.
-+
-[NOTE]
-`kubernetes.io/ingress.class` is deprecated by K8s > 1.18, for details refer to https://kubernetes.io/blog/2020/04/02/improvements-to-the-ingress-api-in-kubernetes-1.18/#deprecating-the-ingress-class-annotation[Improvements to the Ingress API in Kubernetes 1.18]
+For path-based routing, configure the ingress controller for that routing. For an Nginx example, see https://help.salesforce.com/s/articleView?id=001116839&type=1[Path-based Nginx Ingress Routing Example for Runtime Fabric on Self-Managed Kubernetes].
 
-<3> TLS is optional.
-+
-If you add the TLS section with a `secretName` attribute, you must ensure that you also create the referred TLS secret in the `rtf` namespace.
+[[create-the-tls-secret]]
+== Create the TLS Secret
 
-<4> The `app-name` placeholder parameter is replaced with the actual app name when you deploy the application. It helps to ensure that each endpoint name is unique if there is not a wildcard in the subdomain.
+On the cluster, create a TLS secret in the namespace where Anypoint Runtime Fabric is installed when a routing resource in the template sets `secretName`. The Ingress example uses `example-tls`. See https://kubernetes.io/docs/concepts/services-networking/ingress/#tls[TLS in a Kubernetes Ingress].
 
-<5> A template can include multiple paths for a host, but Runtime Manager displays only the first path rule for the host.
-
-<6> The `path` parameter value is replaced by the value you add in the *Path* field when you xref:configure-ingress-endpoints.adoc#configure-ingress-for-a-mule-app[configure ingress for a Mule application]. Note that `path` is not a placeholder. 
-
-<7> These placeholder values are required for Kubernetes validation, but the actual values are not used by Runtime Fabric. 
-
-For a path-based routing ingress template, consult your ingress controller documentation and configure it accordingly. For an example using Nginx, see https://help.salesforce.com/s/articleView?id=001116839&type=1[Path-based Nginx Ingress Routing Example for Runtime Fabric on Self-Managed Kubernetes].
-
-=== Template Placeholders 
-
-The following placeholders are optional. If you use a placeholder, replace it in the appropriate location in the template. Placeholders must be lowercase.
-
-[%header%autowidth.spread]
-|===
-|Name of Placeholder |Location |Example Value 
-|`business-group-id` |`path`, `host`, `annotation, labels` a|
+Apply this Secret in that namespace. The `rtf.mulesoft.com/synchronized: "true"` label makes Runtime Fabric create, update, and delete the secret in each application namespace. The same label replicates any secret from the Runtime Fabric agent namespace into the application namespace at deployment.
 
 [source,yaml]
 ----
-labels:
-  business: 
-  business-group-id
-----
-
-|`environment-id` |`path`, `host`, `annotation, labels` a|
-
-[source,yaml]
-----
-labels:
-  environment: 
-  environment-id
-----
-|`unique-id` | `path`, `annotation, labels` a| 
-
-[source,yaml]
-----
-path: /app-name-unique-id.com
-----
-|===
-
-Use the `unique-id` placeholder to create a unique application URL. This is useful if you want to deploy two applications with same name from different business groups. For example, if you use `app-name-unique-id.com` in the `path` section of the ingress template, the resulting endpoint will be similar to `app-name-7jkbic.com`.
-
-[NOTE]
---
-The `unique-id` placeholder is available in Runtime Fabric version 1.12.28 and later.
---
-
-== Using TLS in the Ingress Template
-
-To use TLS in the ingress template, you must create a TLS secret. See the https://kubernetes.io/docs/concepts/services-networking/ingress/#tls[Kubernetes TLS documentation^] for details. 
-
-You can use the `rtf.mulesoft.com/synchronized: "true"` label to configure Runtime Fabric to synchronize any TLS secret updates to all application namespaces, for example: 
-
-```
 apiVersion: v1
 kind: Secret
 metadata:
-  name: testsecret-tls
-  namespace: <agent-namespace>
+  name: example-tls
+  namespace: rtf
   labels:
     rtf.mulesoft.com/synchronized: "true"
 data:
   tls.crt: base64 encoded cert
   tls.key: base64 encoded key
 type: kubernetes.io/tls
-```
-
-Applying this label to your secret enables your ingress controller to immediately apply the updated TLS material into application namespaces. If you don't add this label, you must manually update the secret in each namespace.
-
-[NOTE]
-You can use the synchronization mechanism to replicate any secret from the Runtime Fabric agent namespace into the application namespace upon deployment.
-
-
-== Modify an Existing Ingress Template
-
-You can modify existing ingress templates even if they were already used for application deployments.
-Note that already created ingress objects based on this template are not updated if you modify the template.
-
-To update existing ingresses with the template changes, you have to perform a redeployment of the Mule application.
-For example, if you update the base domain which requires to change the endpoint for the ingress template, you must remove the old endpoint and add the new one as part of the application redeployment.
-
-
-== Existing Ingress Configurations Translated Post-Upgrade 
-
-When upgrading to Runtime Fabric version 1.10, the upgrade process automatically translates any existing ingress ConfigMaps to the ingress resource template format, including annotations, path, namespace, and host parameters. Review the following table to determine if any action is required after upgrading.
-
-[%header%autowidth.spread]
-|===
-|Runtime Fabric Pre-upgrade |Runtime Fabric Upgraded |Action Required |TLS Support
-|No domains configured and no ingress-ConfigMap applied |No template is generated automatically after the upgrade|Create a template. See xref:configure-openshift-routes.adoc#create-ingress-resource-template-and-apply-it-in-the-cluster[Create an Ingress Resource Template and Apply it in the Cluster].  |-
-|No domains configured, but a valid ingress-ConfigMap applied |Generated template will contain `*` for hosts and will contain the path and annotations from the previous ingress-ConfigMap |Edit the `host` field in the generated template to provide a valid host/domain for deploying applications in Runtime Manager | No TLS section added by default
-|Valid domains configured, but no ingress-ConfigMap applied |Generated templates will contain one host per domain per template and will include `/app-name` in the path for each template |No immediate action is required unless the domains use `https://`; in this case, configure a TLS secret in the template corresponding to the  HTTPS domain |For domains that have `https://`, the template corresponding to that domain will have a TLS section without a secret attribute
-|Valid domains configured and a valid ingress-ConfigMap applied |Generated templates will contain one host per domain per template and will include all the paths and annotations from the previous ingress-ConfigMap |No immediate action required, unless the domains use `https://`; in this case, configure a TLS secret in the template corresponding to the HTTPS domain |For domains that have `https://`, the template corresponding to that domain will have a TLS section without a secret attribute
-|===
-
-== Troubleshooting Ingress Issues
-
-If you encounter errors when attempting to use ingress for Runtime Fabric, troubleshoot them as follows.
-
-=== Mule App Deployed But Cannot Access Its Endpoint
-
-Scenario: You successfully deploy a Mule application in Runtime Manager, but you cannot access the application’s endpoint.
-
-To troubleshoot this issue: 
-
-. Verify that the application is listening on port 8081:
-+
-[source,copy]
---
-kubectl port-forward -n [NAMESPACE] svc/<APP_NAME> 8081:8081 
---
-
-. Verify that the application is running and responding to HTTP requests:
-+
-[source,copy]
---
-curl -v \http://127.0.0.1:8081/
---
-+
-This helps determine if the API access issue is on the Mule app itself.  
-
-. Validate that an ingress resource exists for that application service: 
-+
-[source,copy]
---
-kubectl get ingress -n [NAMESPACE]
---
-
-. Validate that the service was created:
-+
-[source,copy]
---
-kubectl get svc -n [NAMESPACE]
---
-+
-If not, check the Runtime Fabric agent logs:
-+
-[source,copy]
---
-kubectl logs -n rtf [AGENT_POD_NAME] -f
---
-
-If the service and ingress object look healthy, see additional troubleshooting tasks. 
-
-=== Ingress Resource Created in Cluster But Cannot Access Its Endpoint
-
-Scenario: Runtime Fabric successfully creates an ingress resource in the cluster but you cannot access the application’s endpoint due to a 404 error. 
-
-To troubleshoot this issue: 
-
-. Verify the ingress and service resources:
-+
-[source,copy]
-----
-kubectl get ingress -n<APP-NAMESPACE>
-kubectl get svc -n<APP-NAMESPACE>
-----
-+
-The results should be similar to:
-+
-----
-# kubectl get ingress -n<APP-NAMESPACE>                             
-NAME                           CLASS       HOSTS               ADDRESS       PORTS     AGE
-<INGRESS_RESOURCE>            <INGRESS>    <HOSTNAME>.com      <HOST IP>     80, 443   7m3s
-
-# kubectl get svc -n<APP-NAMESPACE>                                
-NAME             TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
-<SERVICE-NAME>       ClusterIP   <CLUSTER IP>   <none>        8081/TCP,8082/TCP,5701/TCP   8m5s
 ----
 
-. Check the ingress resource for your app to ensure that the HTTP path in the resource, annotations, and host are correctly rendered:
+. Save the Secret as a YAML file. Set `metadata.namespace` to the Runtime Fabric namespace.
+. Apply the file on the cluster.
 +
-[source,copy]
---
-kubectl get ing -n<APP-NAMESPACE> <INGRESS-RESOURCE-NAME> -oyaml
---
+[source,bash]
+----
+kubectl apply -f example-tls.yaml
+----
+
+If the secret omits the label, update the secret in each application namespace.
+
+[[set-the-endpoint-in-runtime-manager]]
+== Set the Endpoint in Runtime Manager
+
+In Anypoint Runtime Manager, select the host, subdomain, and path from the applied ingress resource template, and then deploy the Mule application. Runtime Manager lists the endpoints after you apply the template. Set the path and subdomain when the template includes them.
+
+Select the host, subdomain, and path in xref:configure-ingress-endpoints.adoc#configure-ingress-for-a-mule-app[Configuring Ingress Endpoints for a Mule Application in Runtime Fabric]. Apply the ingress resource template on the cluster before those steps. Type a placeholder from <<template-placeholders,Placeholder Properties>> in the host or path when the endpoint uses a value that changes with each deployment.
+
+[[change-a-template]]
+== Change a Template That Applications Already Use
+
+On the cluster, edit the ingress resource template and apply the file again. Runtime Fabric keeps the routing resources it already created.
+
+Redeploy the Mule application from Anypoint Runtime Manager to apply the template change. If you change a base endpoint, remove the previous endpoint and add the new endpoint during that redeploy. For an ingress resource template, the host in the template is the endpoint in Anypoint Runtime Manager.
+
+[[troubleshoot-ingress-resources]]
+== Troubleshoot Ingress Resources
+
+Use these checks when a Mule application on Anypoint Runtime Fabric has an ingress endpoint and requests to that endpoint fail.
+
+=== The Application Deploys and the Endpoint Does Not Respond
+
+The Mule application deploys in Anypoint Runtime Manager, and requests to the endpoint receive no response from the application.
+
+. Verify that the application listens on port 8081:
 +
-The results should be similar to:
+[source,bash]
+----
+kubectl port-forward -n <namespace> svc/<app-name> 8081:8081
+----
+. Verify that the application responds to HTTP requests on that port:
++
+[source,bash]
+----
+curl -v http://127.0.0.1:8081/
+----
++
+A response from this command shows that the Mule application is listening. A missing response shows that the failure is in the application.
+. Verify that an Ingress exists for the application service:
++
+[source,bash]
+----
+kubectl get ingress -n <namespace>
+----
+. Verify that the Service exists:
++
+[source,bash]
+----
+kubectl get svc -n <namespace>
+----
++
+When the Service is missing, read the Runtime Fabric agent logs:
++
+[source,bash]
+----
+kubectl logs -n rtf <agent-pod-name> -f
+----
+
+=== The Ingress Exists and Requests Return 404
+
+Runtime Fabric creates an Ingress in the cluster, and requests to the endpoint return HTTP 404.
+
+. Read the Ingress and the Service:
++
+[source,bash]
+----
+kubectl get ingress -n <app-namespace>
+kubectl get svc -n <app-namespace>
+----
++
+A healthy result names the Ingress host and address, and the Service exposes port 8081.
+. Read the Ingress and confirm that the host, path, and annotations match the deployment:
++
+[source,bash]
+----
+kubectl get ing -n <app-namespace> <ingress-resource-name> -o yaml
+----
++
+The Ingress `spec` includes the application host, the path, the backend service, and the TLS secret when the template sets one. For example:
 +
 [source,yaml]
---
-# kubectl get ing -n<APP-NAMESPACE> <INGRESS-RESOURCE-NAME> -oyaml
-apiVersion: extensions/v1beta1
+----
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   labels:
-    ingress.rtf.mulesoft.com/svcName: <APP_NAME>
-    ingress.rtf.mulesoft.com/svcVersion: <UUID>
-…
-…
+    ingress.rtf.mulesoft.com/svcName: myapp
 spec:
-  ingressClassName: <INGRESS-CLASS>
+  ingressClassName: nginx
   rules:
   - host: myapp.example.com
     http:
       paths:
       - backend:
-          serviceName: myapp
-          servicePort: 8081
+          service:
+            name: myapp
+            port:
+              number: 8081
         path: /
         pathType: Prefix
   tls:
-  - hosts: myapp.example.com
+  - hosts:
+    - myapp.example.com
     secretName: example-tls
-status:
-  loadBalancer:
-    ingress:
-    - hostname: <hostname>
---
-
-. Check the application pod logs to ensure that you’ve configured the correct listening port:
-+
-[source,copy]
---
-kubectl logs -f -n<APP-NAMESPACE> <APP-POD-NAME> -c app
---
-+
-The results should be similar to:
-+
 ----
-# kubectl logs -f -n<<APP-NAMESPACE> <APP-POD> -c app
-++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-+ Starting app '<APP_NAME>'                                                     +
-++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-[2021-07-29 21:22:37.842] INFO  QueueXaResourceManager [ArtifactDeployer.start.01] [event: ]: Starting ResourceManager
-[2021-07-29 21:22:37.842] INFO  QueueXaResourceManager [ArtifactDeployer.start.01] [event: ]: Started ResourceManager
-[2021-07-29 21:22:37.846] INFO  AbstractLifecycleManager [ArtifactDeployer.start.01] [event: ]: Starting Bean: org.mule.runtime.module.extension.internal.runtime.config.ConfigurationProviderToolingAdapter-HTTP_Listener_config
-[2021-07-29 21:22:37.859] INFO  GrizzlyHttpServer [ArtifactDeployer.start.01] [event: ]: Listening for connections on 'http://0.0.0.0:8081'
-[2021-07-29 21:22:37.874] INFO  FlowConstructLifecycleManager [ArtifactDeployer.start.01] [event: ]: Starting flow: sample-json-backendFlow
-[2021-07-29 21:22:38.171] INFO  AbstractLifecycleManager [ArtifactDeployer.start.01] [event: ]: Starting Bean: listener
-[2021-07-29 21:22:38.178] INFO  LogUtil [ArtifactDeployer.start.01]:
+. Read the application pod logs and confirm the listener port:
++
+[source,bash]
 ----
+kubectl logs -f -n <app-namespace> <app-pod-name> -c app
+----
++
+The log line `Listening for connections on 'http://0.0.0.0:8081'` shows that the application listens on port 8081. Match that port to the Service port from the first step.
+. When the port matches, read the application logs again and confirm that the application receives requests from the ingress controller.
 
-. In the logs, verify that the listener port matches the service port discovered in Step 1.
-. If the port is correct, check the application logs to verify that the application is receiving requests from the ingress controller.
+=== The AWS Load Balancer Does Not Route the Request
 
-=== Ingress Resource Not Recognized by AWS Application Load Balancer
+The application and the endpoint deploy, and requests still fail to reach the application through an AWS Application Load Balancer.
 
-Scenario: When using an AWS ALB, you can’t access an application’s endpoint, even though you successfully deployed the application and endpoint. 
+When the cluster uses the AWS Load Balancer Controller, set `spec.ingressClassName` to `rtf-alb` in the ingress resource template. The controller uses `spec.ingressClassName` to discover the Ingress and create a Layer 7 load balancer for the annotations on that Ingress.
 
-If you’re using AWS Load Balancer Controller for ingress, you must specify the `spec.ingressClassName: rtf-alb` in the template. AWS Load Balancer Controller requires the `spec.ingressClassName` to discover and create L7 load balancers for deployed ingress resources for those annotations.
+== See Also
+
+* xref:configure-ingress.adoc[Configuring Ingress in Runtime Fabric]
+* xref:configure-ingress-http-resource.adoc[Configuring Ingress with HTTP Route-Template Custom Resource in Runtime Fabric]
+* xref:configure-ingress-endpoints.adoc[Configuring Ingress Endpoints for a Mule Application in Runtime Fabric]

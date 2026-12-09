@@ -85,6 +85,8 @@ Performs a back up of the local Runtime Fabric state.
 rtfctl backup <backup_file_name>.tar.gz --namespace <rtf_namespace>
 ----
 
+`rtfctl backup` includes an ingress resource template starting with `rtfctl` 0.3.135. It includes an HTTP route template starting with `rtfctl` 1.0.89.
+
 [[restore]]
 = `restore`
 Restores the local Runtime Fabric state from a backup 
@@ -92,6 +94,8 @@ Restores the local Runtime Fabric state from a backup
 ----
 rtfctl restore <backup_file_name>.tar.gz --namespace <rtf_namespace>
 ----
+
+`rtfctl restore` includes an ingress resource template starting with `rtfctl` 0.3.135. It includes an HTTP route template starting with `rtfctl` 1.0.89.
 
 Restore only the core Runtime Fabric software components without triggering application synchronization from the control plane.
 
@@ -485,6 +489,8 @@ Generates a diagnostics report at `rtf-report.tar.gz`
 ----
 rtfctl report --namespace <rtf_namespace>
 ----
+
+`rtfctl report` includes the ingress resource templates applied on the cluster starting with `rtfctl` 0.3.135.
 
 Run rtfctl report tasks in parallel by using the `workers` flag that controls the number of tasks to run in parallel. The default value is 10.
 

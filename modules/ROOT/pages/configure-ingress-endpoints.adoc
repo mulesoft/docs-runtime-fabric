@@ -1,25 +1,26 @@
-= Configuring Ingress Endpoints for Mule App Deployment
+= Configuring Ingress Endpoints for a Mule Application in Runtime Fabric
+:keywords: ingress endpoint, Anypoint Runtime Manager, Anypoint Runtime Fabric, Mule application, host, path
 
-To configure ingress endpoints for a Mule app deployment, complete these tasks:
+Ingress routes an HTTP or HTTPS request from a client to a Mule application deployed on Anypoint Runtime Fabric. The client is a person or a system that calls the application's URL. The client is not a pod in the Kubernetes cluster. The request reaches the cluster at the host name in that URL. The ingress controller, OpenShift router, or Gateway API Gateway accepts the request and forwards it to the application service inside the cluster.
 
-. Create an ingress resource template and apply it in the cluster.
-. Configure ingress for a Mule app.
+Configure the endpoint in Anypoint Runtime Manager after you apply an HTTP route template or an ingress resource template. Runtime Manager uses the same host, subdomain, and path fields for both templates.
 
 == Before You Begin
 
-Before configuring ingress in Runtime Fabric, set up an ingress controller. For a list of ingress controllers, refer to the https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/[Kubernetes documentation]. 
+Apply one template on the cluster before you select an endpoint. The hosts and paths in Runtime Manager come from that template.
 
-== Create an Ingress Resource Template and Apply it in the Cluster
-
-Use one of the xref:custom-ingress-configuration.adoc#kubernetes-ingress[example templates] to create an ingress resource. 
-
-include::partial$include-ingress-tasks.adoc[tags=createTemplate]
+* For a new configuration, apply an HTTP route template. See xref:configure-ingress-http-resource.adoc[Configuring Ingress with HTTP Route-Template Custom Resource in Runtime Fabric].
+* When the cluster already uses an ingress resource template, apply that template. See xref:custom-ingress-configuration.adoc[Configuring Ingress Resource Template in Runtime Fabric].
 
 [[configure-ingress-for-a-mule-app]]
-== Configure Ingress for a Mule App 
+== Configure the Endpoint in Runtime Manager
 
 include::partial$include-ingress-tasks.adoc[tags=configureIngressRuntimeManager]
 
+Type a Handlebars placeholder such as `{{ .ApplicationName }}` in the host or path when the deployment uses an HTTP route template. An ingress resource template replaces the literal string `app-name`. See xref:configure-ingress-http-resource.adoc#http-route-template-placeholders[Placeholder Properties for an HTTP route template] and xref:custom-ingress-configuration.adoc#template-placeholders[Placeholder Properties for an ingress resource template].
+
 == See Also
 
-* xref:configure-ingress.adoc[Configure Ingress in Runtime Fabric]
+* xref:configure-ingress.adoc[Configuring Ingress in Runtime Fabric]
+* xref:configure-ingress-http-resource.adoc[Configuring Ingress with HTTP Route-Template Custom Resource in Runtime Fabric]
+* xref:custom-ingress-configuration.adoc[Configuring Ingress Resource Template in Runtime Fabric]
