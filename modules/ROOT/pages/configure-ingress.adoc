@@ -11,7 +11,104 @@ Apply the template before you deploy the applications that use it. Runtime Fabri
 
 == Configure Ingress for a Mule Application in Runtime Fabric
 
-Configure ingress for a Mule application on Anypoint Runtime Fabric in this order.
+Configure ingress for a Mule application on Anypoint Runtime Fabric in this order. An administrator installs the routing implementation and applies one template on the cluster. The template publishes endpoints to Anypoint Runtime Manager. The administrator selects an endpoint there and deploys the Mule application. Runtime Fabric then creates the routing resource in the application namespace.
+
+[source,dot]
+----
+digraph G {
+  graph [
+    rankdir=TB,
+    splines=ortho,
+    nodesep=0.6,
+    ranksep=0.75,
+    pad=0.4,
+    fontname="DINPro-Bold",
+    fontcolor="#000000",
+    labelloc=t,
+    labeljust=l,
+    label="Configure ingress for a Mule application"
+  ];
+  node [
+    fontname="DINPro-Medium",
+    fontcolor="#000000",
+    penwidth=2.5
+  ];
+  edge [
+    fontname="Open Sans",
+    fontcolor="#000000",
+    color="#A8A8A8",
+    penwidth=1.5,
+    arrowsize=0.8
+  ];
+
+  subgraph cluster_experience {
+    label="Experience";
+    labelloc=b;
+    labeljust=l;
+    style=dashed;
+    color="#A8A8A8";
+    fontname="DINPro-Medium";
+    fontcolor="#000000";
+    penwidth=1.5;
+    admin [label="Admin, developer, or integrator", shape=box, style="filled,rounded", fillcolor="#EEF4FF", color="#58A1F8"];
+  }
+
+  subgraph cluster_business {
+    label="Business Logic";
+    labelloc=b;
+    labeljust=l;
+    style=dashed;
+    color="#A8A8A8";
+    fontname="DINPro-Medium";
+    fontcolor="#000000";
+    penwidth=1.5;
+
+    subgraph cluster_control {
+      label="Anypoint control plane";
+      labelloc=b;
+      labeljust=l;
+      style=dashed;
+      color="#A8A8A8";
+      fontname="DINPro-Medium";
+      fontcolor="#000000";
+      penwidth=1.5;
+      rtm [label="Anypoint Runtime Manager", shape=box, style="filled,rounded", fillcolor="#EEF4FF", color="#58A1F8"];
+    }
+  }
+
+  subgraph cluster_integration {
+    label="Integration";
+    labelloc=b;
+    labeljust=l;
+    style=dashed;
+    color="#A8A8A8";
+    fontname="DINPro-Medium";
+    fontcolor="#000000";
+    penwidth=1.5;
+
+    subgraph cluster_rtf {
+      label="Anypoint Runtime Fabric";
+      labelloc=b;
+      labeljust=l;
+      style=dashed;
+      color="#A8A8A8";
+      fontname="DINPro-Medium";
+      fontcolor="#000000";
+      penwidth=1.5;
+      controller [label="Ingress controller", shape=box, style="filled,rounded", fillcolor="#DCFDD0", color="#34A853"];
+      template [label="HTTP route template", shape=box, style="filled,rounded", fillcolor="#EEF4FF", color="#58A1F8"];
+      app [label="Mule application", shape=box, style="filled,rounded", fillcolor="#EEF4FF", color="#58A1F8"];
+    }
+  }
+
+  admin -> controller [label="Command"];
+  admin -> template [label="Command"];
+  template -> rtm [label="API"];
+  admin -> rtm [label="Command"];
+  rtm -> app [label="API"];
+  template -> app [label="Command"];
+}
+----
 
 . Install the routing implementation on the cluster.
 +
