@@ -5,9 +5,7 @@ endif::[]
 :keywords: ingress resource template, Kubernetes Ingress, Anypoint Runtime Fabric, ingressClassName, TLS
 :page-aliases: enable-inbound-traffic-self.adoc
 
-Ingress routes an HTTP or HTTPS request from a client to a Mule application deployed on Anypoint Runtime Fabric. The client is a person or a system that calls the application's URL. The client is not a pod in the Kubernetes cluster. The request reaches the cluster at the host name in that URL. The ingress controller, OpenShift router, or Gateway API Gateway accepts the request and forwards it to the application service inside the cluster.
-
-An ingress resource template creates a Kubernetes Ingress for that request on Runtime Fabric 1.10 and later, including the current 2.x and 3.x lines. Use this page when the cluster already uses an ingress resource template. For a new configuration, use an HTTP route template to create a Kubernetes Ingress, an OpenShift Route, or a Gateway API HTTPRoute.
+Configure an ingress resource template to give a Mule application deployment a Kubernetes ingress. Apply this template when the cluster already uses an ingress resource template, so Anypoint Runtime Manager can offer the host and path when you deploy the application. For a new configuration, use an xref:configure-ingress-http-resource.adoc[HTTP route template] to create a Kubernetes ingress, an OpenShift Route, or a Gateway API HTTPRoute.
 
 On the cluster, complete these tasks in order:
 
@@ -26,7 +24,7 @@ On the cluster where Anypoint Runtime Fabric runs, install the routing implement
 
 * For a Kubernetes Ingress, install an https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/[ingress controller].
 
-This template creates a Kubernetes Ingress only.
+This template creates a Kubernetes ingress only.
 
 Apply the template before you deploy the applications that use it. Runtime Fabric uses the template for deployments you create after that apply. Deployments that already exist keep their current routing resources.
 

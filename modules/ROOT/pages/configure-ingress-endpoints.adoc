@@ -1,9 +1,7 @@
 = Configuring Ingress Endpoints for a Mule Application in Runtime Fabric
 :keywords: ingress endpoint, Anypoint Runtime Manager, Anypoint Runtime Fabric, Mule application, host, path
 
-Ingress routes an HTTP or HTTPS request from a client to a Mule application deployed on Anypoint Runtime Fabric. The client is a person or a system that calls the application's URL. The client is not a pod in the Kubernetes cluster. The request reaches the cluster at the host name in that URL. The ingress controller, OpenShift router, or Gateway API Gateway accepts the request and forwards it to the application service inside the cluster.
-
-Configure the endpoint in Anypoint Runtime Manager after you apply an HTTP route template or an ingress resource template. Runtime Manager uses the same host, subdomain, and path fields for both templates.
+Select the host, subdomain, and path in Anypoint Runtime Manager so a client can call the Mule application at the URL from the applied template. Runtime Manager uses the same fields after you apply an HTTP route template or an ingress resource template.
 
 == Before You Begin
 
