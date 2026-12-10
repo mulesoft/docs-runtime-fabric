@@ -21,7 +21,7 @@ kubectl describe ingress [Ingress Name] -n rtf
 
 // tag::configureIngressRuntimeManager[]
 
-You configure ingress for an application when you deploy it to Runtime Fabric using Runtime Manager. Available hosts and paths for an application come from the ingress resource template configured by the Runtime Fabric administrator. 
+Configure ingress for an application when you deploy it to Anypoint Runtime Fabric with Anypoint Runtime Manager. Available hosts and paths for an application come from the template that the Runtime Fabric administrator applied. 
 
 You can also use this procedure to deploy a test application to validate your ingress resource template.
  

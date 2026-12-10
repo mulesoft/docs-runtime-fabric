@@ -25,6 +25,8 @@ Do not use the backup and restore process to create concurrent running instances
 
 The Runtime Fabric backup process affects only the Runtime Fabric cluster. The backup process does not back up data from the control plane.
 
+`rtfctl backup` and `rtfctl restore` include an ingress resource template starting with `rtfctl` 0.3.135. They include an HTTP route template starting with `rtfctl` 1.0.89.
+
 For regular Kubernetes clusters, the following is backed up:
 
 * Runtime Fabric cluster details, such as controller and worker node configurations
