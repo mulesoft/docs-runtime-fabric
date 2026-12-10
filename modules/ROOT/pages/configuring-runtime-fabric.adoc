@@ -8,7 +8,7 @@ Associate a Runtime Fabric with one or more Anypoint Platform environments befor
 * xref:install-rtfctl.adoc#configure-rtfctl[Configuring Runtime Fabric Using RTFCTL] +
 Use `rtfctl apply`, `update`, and `wait` commands to configure Runtime Fabric.
 
-* xref:custom-ingress-configuration.adoc[Configuring Ingress] +
+* xref:configure-ingress.adoc[Configuring Ingress] +
 Customize ingress configurations using an ingress resource template. 
 
 * xref:configure-openshift-routes.adoc[Configuring Red Hat OpenShift Routes] +
