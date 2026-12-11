@@ -52,7 +52,6 @@ kubectl get crd httproutetemplates.rtf.mulesoft.com -o yaml
 ----
 
 [[http-route-template-placeholders]]
-[[http-route-template-custom-resource-placeholders]]
 == Placeholder Properties
 
 Put placeholders in the template file on the cluster. Runtime Fabric replaces the placeholders when the application deploys. An HTTP route template uses Handlebars placeholders, such as `{{ .ApplicationName }}`. Put the same placeholders in the `resources` list of the template and in the host or path of a public endpoint in Anypoint Runtime Manager. An ingress resource template uses literal strings such as `app-name`. See xref:custom-ingress-configuration.adoc#template-placeholders[Placeholder Properties for an ingress resource template].
