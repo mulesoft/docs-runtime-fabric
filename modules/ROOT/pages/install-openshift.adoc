@@ -41,29 +41,54 @@ The version of the Runtime Fabric operator available in OperatorHub depends on t
 
 [%header%autowidth.spread]
 |===
-|Runtime Fabric Operator |Supported Kubernetes Versions
-|3.0.277 |1.32.x, 1.33.x, 1.34.x, 1.35.x
-|3.0.102 |1.31.x, 1.32.x, 1.33.x, 1.34.x
+|Runtime Fabric Operator |Supported Kubernetes Versions |Maximum Kubernetes Version
+|3.0.277 |1.32.x, 1.33.x, 1.34.x, 1.35.x |1.35.x
+|3.0.102 |1.31.x, 1.32.x, 1.33.x, 1.34.x |1.34.x 
 |===
+
+NOTE: Always check the maximum supported Kubernetes version before upgrading your OpenShift cluster. Installing Runtime Fabric on a Kubernetes version above the stated maximum isn't supported and can result in unexpected behavior.
 
 For the complete list of supported Kubernetes versions for each release, see xref:release-notes::runtime-fabric/runtime-fabric-release-notes-3.x.x.adoc[Runtime Fabric Release Notes].
 
-If a newer operator version doesn't appear in OperatorHub, run these commands in your terminal to check whether your cluster's Kubernetes version meets the minimum for that operator:
+=== OpenShift Version to Kubernetes Version Mapping
 
-. Check the currently installed operator version:
-+
-[source,copy]
-----
-oc get csv -n <rtf_namespace>
-----
+Each OpenShift release ships with a specific Kubernetes version. Use this table to determine which Kubernetes version your OpenShift cluster runs before selecting a compatible Runtime Fabric operator.
+
+[%header%autowidth.spread]
+|===
+|OpenShift Version |Kubernetes Version
+|4.22 |1.35.x
+|4.21 |1.34.x
+|4.20 |1.33.x
+|4.19 |1.32.x
+|4.18 |1.31.x
+|4.17 |1.30.x
+|4.16 |1.29.x
+|4.15 |1.28.x
+|4.14 |1.27.x
+|===
+
+=== Determine Your Cluster's Kubernetes Version and Verify Compatibility
+
+Use these steps to check your OpenShift cluster's Kubernetes version and confirm it is compatible with your Runtime Fabric installation.
+
 . Check the Kubernetes version of your cluster:
 +
 [source,copy]
 ----
 oc version
 ----
++
+The output includes a `Kubernetes Version` field. Cross-reference this value with the <<_openshift_version_to_kubernetes_version_mapping,OpenShift to Kubernetes mapping table>> and the <<_kubernetes_version_compatibility,Runtime Fabric operator compatibility table>> to confirm your operator version is supported.
 
-If the Kubernetes version is below the minimum for the operator version you want to install, upgrade your OpenShift cluster before installing the operator.
+. Check the currently installed Runtime Fabric operator version:
++
+[source,copy]
+----
+oc get csv -n <rtf_namespace>
+----
+
+. Verify the operator version is listed as supported for your Kubernetes version. If a newer operator version doesn't appear in OperatorHub, your cluster's Kubernetes version might be below the minimum that operator requires. Upgrade your OpenShift cluster before installing the operator.
 
 == Create a Runtime Fabric using Runtime Manager
 
