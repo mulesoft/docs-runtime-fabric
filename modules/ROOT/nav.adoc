@@ -1,6 +1,7 @@
 .xref:index.adoc[Anypoint Runtime Fabric]
 * xref:index.adoc[Anypoint Runtime Fabric Overview]
 ** xref:limitations-self.adoc[Requirements and Limitations]
+* xref:getting-started-runtime-fabric.adoc[Getting Started with Anypoint Runtime Fabric]
 * xref:runtime-fabric-release-notes.adoc[Release Notes]
 * xref:setting-up-runtime-fabric.adoc[Setting Up Runtime Fabric]
  ** xref:index-vm-bare-metal.adoc[Preparing your VM/Bare Metal Cluster for Runtime Fabric Installation]
