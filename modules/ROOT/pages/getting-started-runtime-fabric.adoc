@@ -5,23 +5,19 @@ Anypoint Runtime Fabric deploys Mule applications and API proxies to a Kubernete
 
 Getting started with Anypoint Runtime Fabric includes these tasks:
 
-* Confirm that your Anypoint Platform account and Kubernetes cluster meet the Runtime Fabric requirements.
+* Confirm that your Anypoint Platform account and Kubernetes cluster meet the xref:limitations-self.adoc[].
 * Choose an install method for your Kubernetes distribution.
 * Install Runtime Fabric, associate an environment, and deploy a Mule application with Anypoint Runtime Manager.
 * Check cluster health and application monitoring after the first deployment.
 
-Anypoint Runtime Fabric uses a shared responsibility model. The Runtime Fabric agent runs in your cluster and creates the Kubernetes resources for each application. Each application runs in its own Mule runtime engine container.
-
-MuleSoft provides the agent and the Mule runtime engine. You provide the cluster, the network, the ingress controller, and monitoring.
-
-xref:index.adoc[Anypoint Runtime Fabric Overview] describes each responsibility.
+MuleSoft provides the Runtime Fabric agent and the Mule runtime engine. The agent runs in your cluster and creates the Kubernetes resources for each application. You provide the cluster, the network, the ingress controller, and monitoring. xref:index.adoc[] describes each responsibility.
 
 Kubernetes cluster provisioning and configuration depend on the cloud provider and the platform. Begin after the cluster is running. For cluster configuration, use your Kubernetes provider's documentation or the https://kubernetes.io/docs/setup/[Kubernetes documentation^].
 
 [[before-you-begin]]
 == Before You Begin
 
-Before you install Anypoint Runtime Fabric, confirm the Anypoint Platform access and the <<cluster-requirements>>. A network administrator must also open the required ports and hostnames before installation. See xref:install-self-managed-network-configuration.adoc[Configuring Network for Runtime Fabric].
+Before you install Anypoint Runtime Fabric, confirm the Anypoint Platform access, the xref:limitations-self.adoc[], and the <<cluster-requirements>>. A network administrator must also open the required ports and hostnames before installation. See xref:install-self-managed-network-configuration.adoc[].
 
 You need an Anypoint Platform username and password for the organization where you register Runtime Fabric. The same account can install Runtime Fabric and deploy applications, or a second account on the deployment team can hold the deploy and view permissions.
 
@@ -44,7 +40,7 @@ Confirm this access before you install Anypoint Runtime Fabric:
 |Assign Runtime Fabric permissions to other users
 |===
 
-Grant these permissions in xref:access-management::index.adoc[Anypoint Access Management]. To install and manage Runtime Fabric, the account needs *Organization Administrators* or *Manage Runtime Fabrics* on the target environment.
+Grant these permissions in xref:access-management::index.adoc[]. To install and manage Runtime Fabric, the account needs *Organization Administrators* or *Manage Runtime Fabrics* on the target environment.
 
 [%header,cols="2,2,2,3"]
 |===
@@ -76,7 +72,7 @@ Grant these permissions in xref:access-management::index.adoc[Anypoint Access Ma
 |View applications on the Applications page in Runtime Manager
 |===
 
-You also need a Mule application or an API proxy that is ready to deploy. For a first deployment, deploy from Anypoint Runtime Manager. After that deployment succeeds, you can deploy with Anypoint CLI or the Mule Maven Plugin.
+You also need a Mule application or an API proxy that is ready to deploy. For a first deployment, deploy from Anypoint Runtime Manager. After that deployment succeeds, you can deploy with Anypoint CLI or the Mule Maven plugin.
 
 [[cluster-requirements]]
 == Cluster Requirements for Anypoint Runtime Fabric
@@ -101,7 +97,7 @@ Anypoint Runtime Fabric supports these distributions:
 * VMware Tanzu Kubernetes Grid
 * Red Hat OpenShift
 
-The Runtime Fabric agent runs on most Linux distributions. Test the agent, Mule, and Anypoint Monitoring on the operating system you choose. Supported Kubernetes versions are listed in the xref:runtime-fabric-release-notes.adoc[Runtime Fabric Release Notes].
+The Runtime Fabric agent runs on most Linux distributions. Test the agent, Mule, and Anypoint Monitoring on the operating system you choose. Supported Kubernetes versions are listed in the xref:runtime-fabric-release-notes.adoc[].
 
 The installation minimum is two nodes. Each node needs:
 
@@ -111,9 +107,9 @@ The installation minimum is two nodes. Each node needs:
 
 The node count and resource sizes are installation minimums, not production sizing. Add nodes and resources to match the applications you plan to run.
 
-* xref:limitations-self.adoc[Requirements and Limitations for Runtime Fabric] +
+* xref:limitations-self.adoc[] +
 Lists the requirements, limits, and unsupported features.
-* xref:rtf-scale.adoc[Scalability Benchmarks] +
+* xref:rtf-scale.adoc[] +
 Records tested scale limits.
 
 The cluster also needs an ingress controller that routes external requests to applications. Runtime Fabric works with an ingress controller that already runs well in your Kubernetes environment. You can use either routing option:
@@ -122,7 +118,7 @@ The cluster also needs an ingress controller that routes external requests to ap
 * OpenShift routes on Red Hat OpenShift, instead of a generic ingress resource
 
 [[setup-teams]]
-== Teams That Set Up Anypoint Runtime Fabric
+== Assign Teams to Set Up Anypoint Runtime Fabric
 
 Anypoint Runtime Fabric setup crosses four roles. One person can hold more than one role. The agent can create applications only after the account, the cluster, and the network are ready.
 
@@ -131,7 +127,7 @@ Anypoint Runtime Fabric setup crosses four roles. One person can hold more than 
 * A network engineer or IT administrator configures ports, hostnames, proxies, and NAT in <<configure-network>> before anyone installs the agent.
 * A security engineer confirms compliance requirements and provides the certificates the network configuration and ingress use.
 
-MuleSoft doesn't provision the cluster, the load balancer, log forwarding, or host networking. Those stay with your teams. xref:index.adoc[Anypoint Runtime Fabric Overview] lists the MuleSoft-provided services and the customer-managed services.
+MuleSoft doesn't provision the cluster, the load balancer, log forwarding, or host networking. Those stay with your teams. xref:index.adoc[] lists the MuleSoft-provided services and the customer-managed services.
 
 [[choose-install]]
 == Choose an Install Method for Anypoint Runtime Fabric
@@ -143,7 +139,12 @@ Choose the install method from the Kubernetes distribution you already run.
 * Use the `rtfctl` command-line tool for a command-line install on several of the same distributions as Helm.
 * Use Helm for larger deployments so you can assign more resources to the agent.
 
-The support matrix in the xref:index.adoc[Anypoint Runtime Fabric Overview] limits lifecycle management on ACK, RKE, and VMware Tanzu Kubernetes Grid to Helm. On Amazon EKS, Amazon EKS Anywhere, AKS, GKE, and OKE, both Helm and `rtfctl` are supported. On Red Hat OpenShift, use the operator. Helm lifecycle management is also available on the IBM OpenShift offerings listed in the support matrix.
+xref:index.adoc[] limits lifecycle management by distribution:
+
+* Use Helm only on ACK, RKE, and VMware Tanzu Kubernetes Grid.
+* Use Helm or `rtfctl` on Amazon EKS, Amazon EKS Anywhere, AKS, GKE, and OKE.
+* Use the operator on Red Hat OpenShift.
+* Use Helm on the IBM OpenShift offerings listed in the support matrix.
 
 [%header,cols="1,1,2"]
 |===
@@ -151,32 +152,32 @@ The support matrix in the xref:index.adoc[Anypoint Runtime Fabric Overview] limi
 
 |Amazon EKS, Amazon EKS Anywhere, AKS, GKE, or OKE
 |Helm
-|Use Helm for most clusters. Use `rtfctl` only when you want a command-line install, and prefer Helm for larger deployments.
+|Use Helm for most clusters. Use `rtfctl` for a command-line install. Use Helm for larger deployments.
 
 |ACK, RKE, or VMware Tanzu Kubernetes Grid
 |Helm
-|Helm is the supported way to install and upgrade Runtime Fabric on these distributions.
+|Use Helm to install and upgrade Runtime Fabric on these distributions.
 
 |Red Hat OpenShift, including Red Hat OpenShift Service on AWS (ROSA), Azure Red Hat OpenShift, OpenShift Dedicated, and self-managed OpenShift
 |Runtime Fabric operator
-|Use the operator procedure for OpenShift. OpenShift routes are configured after install.
+|Use the operator for OpenShift. Configure OpenShift routes after install.
 
 |More than one Runtime Fabric on the same cluster
 |Multiple-instance install for that platform
-|Requires Runtime Fabric agent 2.2.5 or later. Use the Kubernetes guide or the OpenShift guide, not both.
+|Install Runtime Fabric agent 2.2.5 or later. Use either the Kubernetes guide or the OpenShift guide.
 |===
 
 Open the procedure that matches the cluster:
 
-* xref:install-helm.adoc[Installing Runtime Fabric Using Helm] +
+* xref:install-helm.adoc[] +
 Use Helm on Amazon EKS, Amazon EKS Anywhere, AKS, GKE, OKE, ACK, RKE, and VMware Tanzu Kubernetes Grid.
-* xref:install-openshift.adoc[Installing Runtime Fabric on OpenShift] +
+* xref:install-openshift.adoc[] +
 Use the Runtime Fabric operator on Red Hat OpenShift.
-* xref:install-self-managed.adoc[Installing Runtime Fabric Using RTFCTL] +
+* xref:install-self-managed.adoc[] +
 Use `rtfctl` for a command-line install on a supported distribution. `rtfctl` installs the latest Runtime Fabric agent.
-* xref:install-multiple-instances.adoc[Installing Multiple Instances on a Single Cluster] +
+* xref:install-multiple-instances.adoc[] +
 Use the multiple-instance install to run more than one Runtime Fabric on one Kubernetes cluster.
-* xref:install-multiple-instances-openshift.adoc[Installing Multiple Instances on a Single OpenShift Cluster] +
+* xref:install-multiple-instances-openshift.adoc[] +
 Use the multiple-instance install to run more than one Runtime Fabric on one OpenShift cluster.
 
 [[prepare-cluster]]
@@ -194,11 +195,11 @@ Use these cluster settings:
 
 A Kubernetes engineer prepares the cluster. Cluster creation steps depend on the Kubernetes vendor. Follow that vendor's practices for availability.
 
-* xref:index-vm-bare-metal.adoc[Preparing Your VM or Bare Metal Cluster for Runtime Fabric Installation] +
+* xref:index-vm-bare-metal.adoc[] +
 Place Kubernetes on virtual machines or bare metal. Then choose an install method in <<choose-install>>.
-* xref:runtime-fabric-release-notes.adoc[Runtime Fabric Release Notes] +
+* xref:runtime-fabric-release-notes.adoc[] +
 Confirm the Kubernetes version before you configure the network in <<configure-network>>.
-* xref:rtf-permissions.adoc[Runtime Fabric Core Software Kubernetes Permissions] +
+* xref:rtf-permissions.adoc[] +
 Review the Kubernetes roles. On a Helm install, those roles are part of the Helm chart and are applied during installation. You don't create the roles during cluster preparation.
 
 [[configure-network]]
@@ -206,7 +207,7 @@ Review the Kubernetes roles. On a Helm install, those roles are part of the Helm
 
 Configure ports, hostnames, proxies, and certificates before you install the Anypoint Runtime Fabric agent. The agent opens an outbound mutual TLS connection to the Anypoint Platform control plane at startup. That connection uses the ports and hostnames in the network configuration.
 
-An IT administrator configures the Runtime Fabric network. xref:index.adoc[Anypoint Runtime Fabric Overview] assigns that work to your network team. The security engineer provides the certificates that the network configuration and ingress use.
+An IT administrator configures the Runtime Fabric network. xref:index.adoc[] assigns that work to your network team. The security engineer provides the certificates that the network configuration and ingress use.
 
 Allow this traffic:
 
@@ -214,7 +215,7 @@ Allow this traffic:
 * Outbound TCP port 443 from every node to the internet, for Anypoint Platform management, API Manager, analytics, and application file retrieval
 * Traffic between pods and services inside the cluster
 
-xref:install-self-managed-network-configuration.adoc[Configuring Network for Runtime Fabric] lists every required port and hostname, including extra Anypoint Platform endpoints. Complete that configuration before <<install-runtime-fabric>>.
+xref:install-self-managed-network-configuration.adoc[] lists every required port and hostname, including extra Anypoint Platform endpoints. Complete that configuration before <<install-runtime-fabric>>.
 
 Helm, the OpenShift operator, and `rtfctl` all use that same network configuration. Proxy and NAT settings are part of the network task, not a separate install path.
 
@@ -225,11 +226,11 @@ If you plan to use Persistence Gateway later, the cluster also needs a path to a
 
 Install Anypoint Runtime Fabric with the method you chose in <<choose-install>>. Each procedure creates the Runtime Fabric in Anypoint Runtime Manager, prepares a namespace and a Docker pull secret, and installs the agent into the cluster.
 
-* xref:install-helm.adoc[Installing Runtime Fabric Using Helm] +
+* xref:install-helm.adoc[] +
 Use Helm for Amazon EKS, Amazon EKS Anywhere, AKS, GKE, OKE, ACK, RKE, and VMware Tanzu Kubernetes Grid.
-* xref:install-openshift.adoc[Installing Runtime Fabric on OpenShift] +
+* xref:install-openshift.adoc[] +
 Use the Runtime Fabric operator for Red Hat OpenShift.
-* xref:install-self-managed.adoc[Installing Runtime Fabric Using RTFCTL] +
+* xref:install-self-managed.adoc[] +
 Use `rtfctl` for a command-line install on a supported distribution. `rtfctl` installs the latest Runtime Fabric agent.
 
 Helm 3 or later is required for a Helm install. You need permission on the cluster to create the namespace and the agent resources. After the agent is running, continue to <<configure-runtime-fabric>>. To deploy an application, associate an environment with the Runtime Fabric first.
@@ -239,15 +240,15 @@ Helm 3 or later is required for a Helm install. You need permission on the clust
 
 Configure Anypoint Runtime Fabric after the agent is installed and before you deploy an application. Associate the Runtime Fabric with the Anypoint Platform environment where the application runs. Runtime Manager doesn't offer that Runtime Fabric as a deployment target until the association exists.
 
-* xref:associate-environments.adoc[Associating Business Groups and Environments to Runtime Fabric] +
+* xref:associate-environments.adoc[] +
 An Anypoint Platform administrator associates the Runtime Fabric with the environment where the application runs.
-* xref:configure-ingress.adoc[Configuring Ingress in Runtime Fabric] +
+* xref:configure-ingress.adoc[] +
 A Kubernetes engineer sets ingress so the application has a URL.
-* xref:configure-openshift-routes.adoc[Configuring Red Hat OpenShift Routes] +
+* xref:configure-openshift-routes.adoc[] +
 A Kubernetes engineer configures OpenShift routes on Red Hat OpenShift.
-* xref:manage-proxy-self.adoc[Configuring Proxies] +
+* xref:manage-proxy-self.adoc[] +
 A Kubernetes engineer configures a proxy when the cluster reaches Anypoint Platform through a proxy.
-* xref:configuring-runtime-fabric.adoc[Configuring Runtime Fabric] +
+* xref:configuring-runtime-fabric.adoc[] +
 An administrator completes the remaining configuration tasks. Persistence Gateway and horizontal pod autoscaling are optional for a first deployment.
 
 [[deploy-app]]
@@ -255,50 +256,50 @@ An administrator completes the remaining configuration tasks. Persistence Gatewa
 
 Deploy the first Mule application to Anypoint Runtime Fabric from Anypoint Runtime Manager. Runtime Manager is the recommended path for a first deployment because Runtime Manager shows the target, the endpoint, and the replica count in one flow.
 
-xref:deploy-to-runtime-fabric.adoc[Deploying Mule Apps to Runtime Fabric Using Runtime Manager] selects the application, selects the Runtime Fabric target, sets a public endpoint, sets replication, and deploys.
+xref:deploy-to-runtime-fabric.adoc[] selects the application, selects the Runtime Fabric target, sets a public endpoint, sets replication, and deploys.
 
-Deploy a production application to a different Runtime Fabric instance from non-production applications. During deployment, the agent assigns a namespace for the environment and creates the Kubernetes deployment, services, and ingress. xref:index.adoc[Anypoint Runtime Fabric Overview] describes that sequence.
+Deploy a production application to a different Runtime Fabric instance from non-production applications. During deployment, the agent assigns a namespace for the environment and creates the Kubernetes deployment, services, and ingress. xref:index.adoc[] describes that sequence.
 
 After the first deployment works, you can deploy later applications with either tool:
 
-* xref:deploy-to-rtf-cli.adoc[Deploying Mule Apps Using Anypoint CLI]
-* xref:deploy-maven-4.x.adoc[Deploying Mule Apps Using Maven (Mule 4)]
+* xref:deploy-to-rtf-cli.adoc[]
+* xref:deploy-maven-4.x.adoc[]
 
-To deploy an API proxy instead of a Mule application, see xref:proxy-deploy-runtime-fabric.adoc[Deploying API Proxies].
+To deploy an API proxy instead of a Mule application, see xref:proxy-deploy-runtime-fabric.adoc[].
 
 [[verify-deployment]]
 == Step 6: Verify the Runtime Fabric Deployment
 
 Verify the Anypoint Runtime Fabric deployment in Anypoint Runtime Manager after the application status is running. Open the Runtime Fabric, and then open Health Details.
 
-Health Details reports whether the cluster meets the requirements for a production environment, for a development environment, or for neither environment. A status of `Not supported` means the cluster doesn't meet the minimum for a production environment or for a development environment. Health Details applies to Runtime Fabric version 1.5 or later.
+Health Details reports whether the cluster meets the requirements for a production environment, for a development environment, or for neither environment. A status of `Not supported` means the cluster doesn't meet the minimum requirements for a production environment or for a development environment. Health Details applies to Runtime Fabric version 1.5 or later.
 
-* xref:view-health.adoc[Viewing Runtime Fabric Health Details] +
+* xref:view-health.adoc[] +
 Review whether the cluster meets production or development requirements.
-* xref:manage-monitor-applications.adoc[Monitoring Applications Deployed to Runtime Fabric] +
+* xref:manage-monitor-applications.adoc[] +
 Review Anypoint Monitoring metrics, logs, and traces. Metrics are available on all plans and are enabled by default.
-* xref:troubleshoot-runtime-fabric.adoc[Troubleshooting Runtime Fabric] +
+* xref:troubleshoot-runtime-fabric.adoc[] +
 Troubleshoot the deployment when the application isn't running.
-* xref:deployment-status-messages.adoc[Deployment Status Messages] +
+* xref:deployment-status-messages.adoc[] +
 Review the status shown for a deployment.
 
 == Next Steps After the First Deployment
 
 After the first Anypoint Runtime Fabric deployment is verified, harden the installation, monitor applications, and plan for production recovery. Keep the agent current. Upgrades deliver security updates for Runtime Fabric core software and for the Mule runtime engine images.
 
-Hardening, monitoring, high availability, and upgrades aren't required to finish the first deployment. Complete them before production use. xref:setting-up-runtime-fabric.adoc[Setting Up Runtime Fabric] collects install, configure, upgrade, and uninstall tasks.
+Hardening, monitoring, high availability, and upgrades aren't required to finish the first deployment. Complete them before production use. xref:setting-up-runtime-fabric.adoc[] collects install, configure, upgrade, and uninstall tasks.
 
-* xref:hardening-runtime-fabric.adoc[Hardening Runtime Fabric] +
+* xref:hardening-runtime-fabric.adoc[] +
 Covers security architecture, authorized namespaces, FIPS 140-2, and Kubernetes permissions.
-* xref:manage-monitor-applications.adoc[Monitoring Applications Deployed to Runtime Fabric] +
+* xref:manage-monitor-applications.adoc[] +
 Covers Anypoint Monitoring and external telemetry.
-* xref:rtf-ha-dr.adoc[High Availability and Disaster Recovery] +
+* xref:rtf-ha-dr.adoc[] +
 Covers production resilience for the cluster.
-* xref:upgrade-index.adoc[Upgrading Runtime Fabric] +
+* xref:upgrade-index.adoc[] +
 Covers upgrades with Helm, `rtfctl`, or the OpenShift operator.
 
 == See Also
 
-* xref:index.adoc[Anypoint Runtime Fabric Overview]
-* xref:limitations-self.adoc[Requirements and Limitations for Runtime Fabric]
-* xref:troubleshoot-runtime-fabric.adoc[Troubleshooting Runtime Fabric]
+* xref:index.adoc[]
+* xref:limitations-self.adoc[]
+* xref:troubleshoot-runtime-fabric.adoc[]
