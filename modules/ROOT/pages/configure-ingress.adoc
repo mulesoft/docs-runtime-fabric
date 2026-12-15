@@ -5,7 +5,7 @@ Configure ingress in Anypoint Runtime Fabric to give a Mule application a URL th
 
 == How Ingress Reaches a Mule Application in Runtime Fabric
 
-Ingress is the connection from a caller to a Mule application on Anypoint Runtime Fabric. The caller is a person or another system that uses the application's URL. The caller does not run as a pod in the Kubernetes cluster. An HTTP or HTTPS request for that URL arrives at the host name in the URL. An ingress controller, the OpenShift router, or a Gateway API Gateway accepts the request and sends it to the application service in the cluster.
+Ingress is the connection from a caller to a Mule application on Anypoint Runtime Fabric. The caller is a person or another system that uses the application's URL. The caller doesn't run as a pod in the Kubernetes cluster. An HTTP or HTTPS request for that URL arrives at the host name in the URL. An ingress controller, the OpenShift router, or a Gateway API Gateway accepts the request and sends it to the application service in the cluster.
 
 A template (HTTP route template or ingress resource template) names the host, the path, and the routing resource for that URL. Install the ingress controller, OpenShift router, or Gateway on the cluster, and then apply the template, before you deploy the applications that use it. When you deploy an application, Runtime Fabric creates the routing resource in the application namespace. Applications you deployed earlier keep the routing they already have.
 
@@ -33,6 +33,7 @@ If both templates publish the same base endpoint, the HTTP route template takes 
 . Create the TLS secret when the template sets `secretName`. For an OpenShift Route or a Gateway API HTTPRoute, grant the Runtime Fabric agent access to create that resource before you deploy.
 +
 Create the secret from: +
+
 * xref:configure-ingress-http-resource.adoc#create-the-tls-secret[Create the TLS Secret for an HTTP route template] + 
 * xref:custom-ingress-configuration.adoc#create-the-tls-secret[Create the TLS Secret for an ingress resource template] +
 Grant agent access in xref:configure-ingress-http-resource.adoc#grant-the-agent-access[Grant the Agent Access to Create Routes].
