@@ -61,7 +61,7 @@ kubectl create secret docker-registry rtf-pull-secret --namespace <rtf_namespace
 ----
 
 [start=4]
-. If you set `WATCH_NAMESPACE`, a ValidatingAdmissionPolicy, or both, add the namespace to each setting before you create the instance. See xref:install-openshift.adoc#restrict-operator-namespaces[Restrict the Namespaces the Operator Manages]. Otherwise, the operator doesn't install the new instance, or the policy rejects the new instance.
+. If you set `WATCH_NAMESPACE`, a ValidatingAdmissionPolicy, or both for the Runtime Fabric operator, add the new namespace to each setting before you create the instance. See xref:install-openshift.adoc#restrict-operator-namespaces[Restrict the Namespaces the Runtime Fabric Operator Manages]. If the namespace is missing from `WATCH_NAMESPACE`, the operator doesn't install the instance. If the namespace is missing from the ValidatingAdmissionPolicy, the policy rejects the instance.
 . In the Red Hat OpenShift console, navigate to *Operators > Installed Operators*.
 . In the console, switch the value of *Project* to the namespace you created for installing Runtime Fabric.
 . Update your `values.yaml` file with any additional required parameters.
