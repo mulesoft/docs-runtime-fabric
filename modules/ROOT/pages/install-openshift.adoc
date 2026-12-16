@@ -355,7 +355,7 @@ After you install the Runtime Fabric operator, restrict the namespaces that it m
 
 Cluster administrators restrict the namespaces that the Runtime Fabric operator manages on Red Hat OpenShift. By default, you install the operator in the `openshift-operators` namespace. The operator manages Runtime Fabric instances in every namespace in the cluster. Restrict the operator to the namespaces where you install Runtime Fabric.
 
-Use one setting or both settings. MuleSoft recommends that you configure both settings.
+Use one setting or both settings. Configure one or both settings. For the best results, configure both.
 
 * Set <<watch-namespace,`WATCH_NAMESPACE`>> to limit the namespaces that the operator watches.
 * Create a <<admission-policy,ValidatingAdmissionPolicy>> to allow new Runtime Fabric instances only in approved namespaces. The policy requires OpenShift 4.17 or later.
