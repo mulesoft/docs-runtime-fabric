@@ -381,7 +381,7 @@ oc patch subscription <subscription_name> -n openshift-operators --type=merge -p
 ----
 +
 The operator pod restarts in about 1 minute. Mule applications keep running.
-. Confirm that the Subscription shows the `WATCH_NAMESPACE` value. The command prints `spec.config.env`:
+. Confirm that the Subscription shows the `WATCH_NAMESPACE` value. This `oc get` command prints `spec.config.env`:
 +
 [source,copy]
 ----
