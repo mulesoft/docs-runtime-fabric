@@ -16,7 +16,8 @@ When you install Runtime Fabric on Red Hat OpenShift, you’ll:
 . Create a namespace for Runtime Fabric
 . Create a Docker pull secret for pulling the Runtime Fabric component images
 . Optionally, configure shared tenancy
-. Install and configure the Runtime Fabric operator
+. Install the Runtime Fabric operator and restrict the namespaces that it manages
+. Configure the Runtime Fabric operator
 . Complete the remaining installation steps to validate your Runtime Fabric and configure ingress
 
 Runtime Fabric also supports OpenShift routes, refer to xref:configure-openshift-routes.adoc[Configure OpenShift Routes] documentation.
@@ -346,6 +347,105 @@ You install the Runtime Fabric operator (`rtf-agent-operator`) from the Operator
 . In the rtf-agent-operator dialog, click **Install**.
 
 NOTE: Installing the Runtime Fabric operator requires manual approval and may take several minutes to complete.
+
+After you install the Runtime Fabric operator, restrict the namespaces that it manages with `WATCH_NAMESPACE`, a ValidatingAdmissionPolicy, or both. See <<restrict-operator-namespaces>>.
+
+[[restrict-operator-namespaces]]
+== Restrict the Namespaces the Runtime Fabric Operator Manages
+
+Cluster administrators restrict the namespaces that the Runtime Fabric operator manages on Red Hat OpenShift. By default, you install the operator in the `openshift-operators` namespace. The operator manages Runtime Fabric instances in every namespace in the cluster. Restrict the operator to the namespaces where you install Runtime Fabric.
+
+Configure one or both settings.
+
+* Set <<watch-namespace,`WATCH_NAMESPACE`>> to limit the namespaces that the operator watches.
+* Create a <<admission-policy,ValidatingAdmissionPolicy>> to allow new Runtime Fabric instances only in approved namespaces. The policy requires OpenShift 4.17 or later.
+
+Only grant the `admin` or `edit` access to cluster administrators on the operator namespace (`openshift-operators`) and on the Runtime Fabric namespaces.
+
+[[watch-namespace]]
+=== Set WATCH_NAMESPACE on the Operator Subscription
+
+Set `WATCH_NAMESPACE` on the Runtime Fabric operator Subscription. The operator watches Runtime Fabric instances only in the namespaces that you list. Cluster administrators set `WATCH_NAMESPACE` after they install the operator in `openshift-operators`. Every published version of the operator supports `WATCH_NAMESPACE`. The value remains in place when you upgrade the operator.
+
+. Find the Subscription name. This `oc` command prints the Runtime Fabric operator Subscription in the `openshift-operators` namespace. Use the printed name in the next command:
++
+[source,copy]
+----
+oc get subscriptions -n openshift-operators | grep runtime-fabric-operator
+----
+. Set `WATCH_NAMESPACE` to your Runtime Fabric namespaces. Separate the namespaces with commas, without spaces. The `oc patch` command writes the value to `spec.config.env` on the Subscription:
++
+[source,copy]
+----
+oc patch subscription <subscription_name> -n openshift-operators --type=merge -p '{"spec":{"config":{"env":[{"name":"WATCH_NAMESPACE","value":"<rtf_namespace_1>,<rtf_namespace_2>"}]}}}'
+----
++
+The operator pod restarts in about 1 minute. Mule applications keep running.
+. Confirm that the Subscription shows the `WATCH_NAMESPACE` value. This `oc get` command prints `spec.config.env`:
++
+[source,copy]
+----
+oc get subscription <subscription_name> -n openshift-operators -o jsonpath='{.spec.config.env}'
+----
+
+[NOTE]
+====
+`WATCH_NAMESPACE` has these limits:
+
+* If the Subscription has other environment variables, edit the Subscription YAML instead and add `WATCH_NAMESPACE` to the list. The `oc patch` command replaces the variables in `spec.config.env`.
+* If you create a Runtime Fabric instance in another namespace, add that namespace to `WATCH_NAMESPACE` first. The operator installs the instance only after you add the namespace.
+* If you remove a namespace from the list, the operator stops managing the Runtime Fabric instance in that namespace. The instance stays installed.
+* If you uninstall and reinstall the operator, set `WATCH_NAMESPACE` again.
+====
+
+[[admission-policy]]
+=== Allow Runtime Fabric Instances with a ValidatingAdmissionPolicy
+
+Create a ValidatingAdmissionPolicy that allows new Runtime Fabric instances only in approved namespaces. Cluster administrators create the policy after they install the Runtime Fabric operator. The policy requires OpenShift 4.17 or later.
+
+. Create a YAML file for the ValidatingAdmissionPolicy and the ValidatingAdmissionPolicyBinding. The policy denies a `CREATE` request for a `runtimefabrics` resource when the namespace isn't in `expression`. Replace the namespace placeholders in `expression` with your Runtime Fabric namespaces:
++
+[source,yaml]
+----
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: rtf-runtimefabric-namespaces
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups: ["rtf.operators.mulesoft.com"]
+      apiVersions: ["*"]
+      resources: ["runtimefabrics"]
+      operations: ["CREATE"]
+  validations:
+  - expression: "request.namespace in ['<rtf_namespace_1>', '<rtf_namespace_2>']"
+    message: "RuntimeFabric is only allowed in admin-approved namespaces"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: rtf-runtimefabric-namespaces
+spec:
+  policyName: rtf-runtimefabric-namespaces
+  validationActions: ["Deny"]
+----
+. Apply the policy file. The command creates the ValidatingAdmissionPolicy and the ValidatingAdmissionPolicyBinding:
++
+[source,copy]
+----
+oc apply -f <filename>.yaml
+----
+
+[IMPORTANT]
+====
+Match the `CREATE` operation only. If the policy also matches `UPDATE`, the operator can't remove its finalizer from existing Runtime Fabric instances in other namespaces. You can't delete those instances.
+====
+
+To add a Runtime Fabric instance in another namespace, add that namespace to `expression` before you create the instance.
+
+The ValidatingAdmissionPolicy rejects only new instances. The Runtime Fabric operator continues to manage instances in other namespaces unless you also set <<watch-namespace,`WATCH_NAMESPACE`>>.
 
 == Configure the Runtime Fabric Operator
 
