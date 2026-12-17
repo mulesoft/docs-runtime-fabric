@@ -176,7 +176,7 @@ anypoint.platform.config.analytics.agent.enabled=false
 ----
 
 [NOTE]
-Disable monitoring only if your team or organization has compliance or geospecific requirements that prevent sending metrics to the Anypoint control plane, and you are not contractually obligated to send metrics for usage and billing purposes.
+Disable monitoring for an app only if your team or organization has compliance or geospecific requirements that prevent sending metrics to the Anypoint control plane.
 
 == See Also
 
