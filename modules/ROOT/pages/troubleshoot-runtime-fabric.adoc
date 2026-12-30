@@ -19,3 +19,181 @@ To correct the image pull.
 ----
 helm install runtime-fabric rtf/rtf-agent --version <VERSION_FROM_UI> -f values.yaml -n <namespace>
 ----
+
+[[troubleshoot-stale-registry-credentials]]
+== Troubleshoot Stale Registry Credentials After a Client Secret Rotation
+
+Runtime Fabric pulls its images and your application images from the Runtime Fabric registry by using the credentials stored in the pull secret, `rtf-pull-secret` by default. These credentials come from your organization's client secret. When you rotate the client secret, the credentials in the pull secret stop working.
+
+These symptoms indicate stale registry credentials:
+
+* Pods show the `ImagePullBackOff` or `ErrImagePull` status, and the pod events report `401 Unauthorized` from the Runtime Fabric registry.
+* Applications fail to deploy, scale, or restart because their images can't be pulled.
+* A Runtime Fabric agent upgrade fails or doesn't complete.
+* `helm` commands that use the Runtime Fabric Helm repository return `401 Unauthorized`.
+
+Starting with Runtime Fabric agent version <version>, Runtime Fabric can keep the credentials in the pull secret current after you rotate the client secret. To turn on this behavior, set the `agent.registryCredentialsSelfHeal.enabled` parameter to `true`. This parameter is off by default.
+
+This parameter doesn't apply if you mirror the Runtime Fabric images to your own registry. To keep Runtime Fabric from changing a pull secret that you manage yourself, add the `rtf.mulesoft.com/credentials=external` label to that secret.
+
+[[stale-registry-credentials-before-you-begin]]
+=== Before You Begin
+
+* Install `kubectl` and Helm 3.
+* Get the registry URL and the current registry credentials for your organization. See xref:install-helm.adoc#retrieve-helm-registry-endpoints-and-credentials[Retrieve Helm Registry Endpoints and Credentials].
+
+The examples in this section use the `rtf` namespace, the `runtime-fabric` Helm release, and the `rtf-pull-secret` pull secret. If your installation uses different names, replace them in the commands.
+
+[[refresh-stale-registry-credentials]]
+=== Refresh Stale Registry Credentials
+
+If you already rotated the client secret and see the symptoms in this section, refresh the credentials by hand before you upgrade. Skip this task if your registry credentials still work.
+
+. Replace the credentials in the pull secret:
++
+[source,copy]
+----
+kubectl create secret docker-registry rtf-pull-secret \
+  --namespace rtf \
+  --docker-server=<registry_url> \
+  --docker-username=<registry_username> \
+  --docker-password=<registry_password> \
+  --dry-run=client -o yaml | kubectl apply -f -
+----
+. Update the credentials of your local Helm repository:
++
+[source,copy]
+----
+helm repo add rtf https://<registry_url>/charts \
+  --username <registry_username> \
+  --password <registry_password> \
+  --force-update
+----
+
+[[enable-self-heal-helm]]
+=== Turn On Automatic Credential Refresh for a Helm Installation
+
+Use these steps if you installed Runtime Fabric by using Helm.
+
+. Update your local Helm repository:
++
+[source,copy]
+----
+helm repo update rtf
+----
+. Upgrade Runtime Fabric to agent version <version> or later and turn on the parameter:
++
+[source,copy]
+----
+helm upgrade runtime-fabric rtf/rtf-agent \
+  --namespace rtf \
+  --version <version> \
+  --reuse-values \
+  --set agent.registryCredentialsSelfHeal.enabled=true
+----
++
+If you manage your installation with a `values.yaml` file, add this setting to the file instead, and run your usual `helm upgrade` command with `-f values.yaml`:
++
+[source,yaml]
+----
+agent:
+  registryCredentialsSelfHeal:
+    enabled: true
+----
+
+[[enable-self-heal-rtfctl]]
+=== Turn On Automatic Credential Refresh for an rtfctl Installation
+
+Use these steps if you installed Runtime Fabric by using the `rtfctl` command line tool.
+
+. Add the Runtime Fabric Helm repository:
++
+[source,copy]
+----
+helm repo add rtf https://<registry_url>/charts \
+  --username <registry_username> \
+  --password <registry_password>
+----
+. Confirm that Helm lists your installation:
++
+[source,copy]
+----
+helm list --namespace rtf
+----
++
+The output includes the `runtime-fabric` release.
+. Upgrade Runtime Fabric to agent version <version> or later and turn on the parameter:
++
+[source,copy]
+----
+helm upgrade runtime-fabric rtf/rtf-agent \
+  --namespace rtf \
+  --version <version> \
+  --reuse-values \
+  --set agent.registryCredentialsSelfHeal.enabled=true
+----
+
+[[verify-self-heal]]
+=== Verify That Automatic Credential Refresh Is On
+
+. Confirm that the parameter is set:
++
+[source,copy]
+----
+helm get values runtime-fabric --namespace rtf
+----
++
+The output includes `registryCredentialsSelfHeal` with `enabled: true` under `agent`.
+. Confirm that Runtime Fabric manages the pull secret:
++
+[source,copy]
+----
+kubectl get secret rtf-pull-secret --namespace rtf --show-labels
+----
++
+The labels include `rtf.mulesoft.com/credentials=managed`.
+
+If you refreshed the credentials by hand before the upgrade, you might see a `RegistryCredentialsKept` warning event on the pull secret. This event is expected, and no action is needed.
+
+[[after-client-secret-rotation]]
+=== After You Rotate the Client Secret
+
+When automatic credential refresh is on, you don't need to update the pull secret after you rotate the client secret. Runtime Fabric detects that the registry rejects the old credentials and updates the pull secret within a few minutes. Pods that failed to pull images retry automatically.
+
+* To apply the new credentials immediately, restart the Runtime Fabric agent:
++
+[source,copy]
+----
+kubectl rollout restart deployment/agent --namespace rtf
+----
+* To confirm the update, check the events of the pull secret:
++
+[source,copy]
+----
+kubectl get events --namespace rtf --field-selector involvedObject.name=rtf-pull-secret
+----
++
+A `RegistryCredentialsUpdated` event shows that Runtime Fabric updated the credentials.
+* Update the credentials of your local Helm repository, and of any other tool that uses the registry credentials, such as tools that mirror the Runtime Fabric images. Runtime Fabric updates only the pull secret in the cluster.
+
+[[disable-self-heal]]
+=== Turn Off Automatic Credential Refresh
+
+. Set the parameter to `false`:
++
+[source,copy]
+----
+helm upgrade runtime-fabric rtf/rtf-agent \
+  --namespace rtf \
+  --version <installed_version> \
+  --reuse-values \
+  --set agent.registryCredentialsSelfHeal.enabled=false
+----
+. Remove the label from the pull secret:
++
+[source,copy]
+----
+kubectl label secret rtf-pull-secret rtf.mulesoft.com/credentials- --namespace rtf
+----
+
+After you turn off this parameter, update the pull secret by hand each time you rotate the client secret.
