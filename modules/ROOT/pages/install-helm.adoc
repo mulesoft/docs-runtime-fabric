@@ -259,6 +259,9 @@ proxy:
   monitoring_proxy:
 muleLicense: <mule_license_key>
 customLog4jEnabled: false
+agent:
+  registryCredentialsSelfHeal:
+    enabled: false
 global:
   nodeWatcherEnabled: true
   deploymentRateLimitPerSecond: 1
@@ -324,6 +327,7 @@ a|
 |`nodeWatcherEnabled` |Enables or disables node watcher for the cluster | `nodeWatcherEnabled:true` default value `true`
 |`deploymentRateLimitPerSecond` |Sets the deployment rate limit per second | `deploymentRateLimitPerSecond: 1` default value `1`
 |`fipsEnabled` |Enable FIPS for Helm managed Runtime Fabrics. | `fipsEnabled: true` default value `false`
+|`agent.registryCredentialsSelfHeal.enabled` |Keeps the registry credentials in the pull secret current after you rotate your organization's client secret. Requires Runtime Fabric agent version <version> or later. See xref:troubleshoot-runtime-fabric.adoc#troubleshoot-stale-registry-credentials[Troubleshoot Stale Registry Credentials After a Client Secret Rotation]. | `agent.registryCredentialsSelfHeal.enabled: true` default value `false`
 |===
 
 === Configure Core Software High Availability Parameters
