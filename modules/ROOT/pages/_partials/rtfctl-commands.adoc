@@ -309,6 +309,19 @@ rtfctl apply mule-license <base64_encoded_license> --namespace <rtf_namespace>
 ----
 If Runtime Fabric is installed via Helm, you must update the `mule-license` property in the Helm values.
 
+* Refreshes the Runtime Fabric registry credentials in the image pull secret, for example after you rotate your organization's client secret. This command works for Runtime Fabric installations that use Helm or `rtfctl`. It changes only the entry for the Runtime Fabric registry, and doesn't change a pull secret that has the `rtf.mulesoft.com/credentials=external` label. Requires a bearer token for an Anypoint Platform user that has the *Manage Runtime Fabrics* permission.
++
+----
+rtfctl apply registry-credentials --organizationId <org_id> --token <bearer_token> --namespace <rtf_namespace>
+----
+See xref:troubleshoot-runtime-fabric.adoc#troubleshoot-stale-registry-credentials[Troubleshoot Stale Registry Credentials After a Client Secret Rotation].
+
+* Refreshes the Runtime Fabric registry credentials and prints the `helm repo add` command that updates the credentials of your local Helm repository. The printed command contains the registry password.
++
+----
+rtfctl apply registry-credentials --organizationId <org_id> --token <bearer_token> --namespace <rtf_namespace> --print-helm-repo-command
+----
+
 * Applies a monitoring proxy
 +
 ----
