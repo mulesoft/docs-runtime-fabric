@@ -100,6 +100,8 @@ agent:
   registryCredentialsSelfHeal:
     enabled: true
 ----
++
+Keep this setting in your `values.yaml` file so that later upgrades don't turn it off.
 
 [[enable-self-heal-rtfctl]]
 === Turn On Automatic Credential Refresh for an rtfctl Installation
@@ -132,6 +134,8 @@ helm upgrade runtime-fabric rtf/rtf-agent \
   --reuse-values \
   --set agent.registryCredentialsSelfHeal.enabled=true
 ----
+
+After this upgrade, you can continue to upgrade Runtime Fabric from Runtime Manager. Later upgrades keep the setting.
 
 [[verify-self-heal]]
 === Verify That Automatic Credential Refresh Is On
